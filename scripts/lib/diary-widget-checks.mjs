@@ -34,9 +34,29 @@ export async function readWidgetObstruction(page, scope = 'main') {
 // Native scrolling reaches WebKit's rendering thread asynchronously. Wait for
 // the scroll event before the next painted frames, not frames from the old position.
 export async function scrollReadingPosition(page, y) {
-  await page.evaluate(y => new Promise(resolve => {
-    const afterScroll = () => requestAnimationFrame(() => requestAnimationFrame(resolve));
+  await page.evaluate(y => new Promise((resolve, reject) => {
     const target = Math.max(0, Math.min(y, document.documentElement.scrollHeight - innerHeight));
+    const initial = scrollY;
+    let sawScroll = false;
+    let paints = 0;
+    const timer = setTimeout(() => {
+      const geometry = { requested: y, target, initial, actual: scrollY, sawScroll, paints,
+        height: document.documentElement.scrollHeight, viewport: innerHeight,
+        focus: document.activeElement?.tagName, hash: location.hash,
+        fontSize: getComputedStyle(document.documentElement).fontSize };
+      reject(new Error('Scroll wait: ' + JSON.stringify(geometry)));
+    }, 3500);
+    const afterScroll = () => {
+      sawScroll = true;
+      requestAnimationFrame(() => {
+        paints++;
+        requestAnimationFrame(() => {
+          paints++;
+          clearTimeout(timer);
+          resolve();
+        });
+      });
+    };
     if (Math.abs(scrollY - target) < 1) {
       afterScroll();
       return;
@@ -214,6 +234,7 @@ export async function checkDiaryWidget(page) {
       element.scrollBeforeDismissal = scrollY;
     }, { capture: true, once: true });
   });
+  console.log('[widget] Keyboard activation', page.url());
   await page.keyboard.press('Enter');
   await widget.waitFor({ state: 'hidden' });
   await page.evaluate(() => new Promise(resolve => {
@@ -221,6 +242,7 @@ export async function checkDiaryWidget(page) {
   }));
   assert.equal(await page.evaluate(() => document.activeElement.tagName), 'MAIN',
     'Keyboard dismissal returns focus to the reading content');
+  console.log('[widget] Paint after dismissal', page.url());
   const scrollBeforeClose = await close.evaluate(element => element.scrollBeforeDismissal);
   assert(Number.isFinite(scrollBeforeClose), 'Enter activated the close button');
   assert.equal(await page.evaluate(() => scrollY), scrollBeforeClose, 'Dismissal never jumps the reading position');
