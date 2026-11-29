@@ -16,7 +16,6 @@ try {
     { locale: 'ru', width: 390 }, { locale: 'en', width: 390 },
     { locale: 'ru', width: 320 }, { locale: 'ru', width: 320, enlarged: true },
   ]) {
-    console.log('[widget] Start', locale, width, !!enlarged);
     const page = await browser.newPage({ viewport: { width, height: 900 }, reducedMotion: 'reduce' });
     page.setDefaultTimeout(5000);
     const errors = [];
@@ -26,11 +25,8 @@ try {
       return url.origin === server.origin && !url.pathname.endsWith('.mp4') ? route.continue() : route.abort();
     });
     await page.goto(`${server.origin}/${locale === 'en' ? 'en/' : ''}${enlarged ? '?text=200' : ''}`, { waitUntil: 'load' });
-    console.log('[widget] Wait for initial fonts');
     await page.evaluate(() => document.fonts.ready);
-    console.log('[widget] Initial fonts ready');
     const { positionInReading } = await checkDiaryWidget(page);
-    console.log('[widget] Reading interactions passed', locale, width, !!enlarged);
     const widget = page.locator('.return-calendar');
     const close = widget.locator('[data-calendar-close]');
     assert.equal(await close.getAttribute('title'), null, 'No native tooltip covers the widget');

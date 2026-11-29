@@ -1,4 +1,4 @@
-name: Diary action diagnostic
+name: Diary and screenshots diagnostic
 
 on:
   workflow_dispatch:
@@ -39,12 +39,8 @@ jobs:
         run: node scripts/update-dust.mjs
         continue-on-error: true
 
-      - name: Diagnose diary scrolling on Ubuntu
+      - name: Run diary and screenshots on Ubuntu
         run: |
           pnpm build:site
-          if DEBUG=pw:api timeout 120s node scripts/diary-widget-check.mjs site > /tmp/doronin-diary-api.log 2>&1; then
-            grep -E 'PASS diary|\[widget\]' /tmp/doronin-diary-api.log
-          else
-            tail -180 /tmp/doronin-diary-api.log
-            exit 1
-          fi
+          timeout 120s node scripts/diary-widget-check.mjs site
+          timeout 120s node scripts/screenshot-gate.mjs site
