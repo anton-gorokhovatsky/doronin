@@ -34,9 +34,9 @@ jobs:
       - name: Install browser engines
         run: pnpm exec playwright install --with-deps chromium webkit
 
-      - name: Build and check widget dismissal in WebKit
-        run: |
-          pnpm build:site
-          node scripts/journey-browser-check.mjs site
-        env:
-          CHECK_ENGINES: webkit
+      - name: Refresh dust forecast
+        run: node scripts/update-dust.mjs
+        continue-on-error: true
+
+      - name: Run journey, diary and screenshots on Ubuntu
+        run: pnpm gate --check journey --check diary --check screenshots
