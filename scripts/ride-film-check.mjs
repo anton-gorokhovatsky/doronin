@@ -73,15 +73,23 @@ try {
           !document.querySelector('main').inert && !document.querySelector('[data-film-range]').disabled);
         await range.focus();
         assert(await range.evaluate(el=>document.activeElement===el),'The film range has keyboard focus after menu isolation ends');
+        const replay = panel.getByRole('button', {
+          name: lang === 'ru' ? 'Смотреть снова' : 'Watch again',
+          exact: true,
+        });
         await range.press('End');
         try {
           await page.waitForFunction(()=>document.querySelector('[data-film-range]').value==='138980' && !document.querySelector('[data-film-video]').seeking);
+          // The range updates before the asynchronous seek has finished. A click
+          // while the button still says Loading cancels that pending operation.
+          await replay.waitFor({state:'visible'});
         } catch(error) {
           console.error('Film end-seek state', await page.evaluate(()=> {
             const v=document.querySelector('[data-film-video]'), range=document.querySelector('[data-film-range]');
             return {value:range.value,disabled:range.disabled,focused:document.activeElement===range,
               inert:document.querySelector('main').inert,time:v.currentTime,duration:v.duration,
               seeking:v.seeking,paused:v.paused,readyState:v.readyState,error:v.error?.code,
+              playLabel:document.querySelector('[data-film-play-label]').textContent,
               status:document.querySelector('[data-film-status]').textContent};
           }));
           await page.screenshot({path:`${out}/${engine}-${lang}-${width}-seek-failure.png`});
@@ -89,8 +97,17 @@ try {
         }
         assert.equal(await page.locator('[data-film-total]').innerText(),'38:36');
         assert.match(await page.locator('[data-film-distance-value]').innerText(),/^1001[,.]0$/);
-        await play.click();
-        await page.waitForFunction(()=>document.querySelector('[data-film-video]').currentTime<2 && !document.querySelector('[data-film-video]').paused);
+        await video.evaluate(element => {
+          element.addEventListener('playing', () => {
+            element.replayStartTime = element.currentTime;
+          }, {once:true});
+        });
+        await replay.click();
+        await page.waitForFunction(() => {
+          const element = document.querySelector('[data-film-video]');
+          return !element.paused && element.currentTime > element.replayStartTime + .2;
+        });
+        assert(await video.evaluate(element => element.replayStartTime < 2), 'Replay starts from the beginning');
         await play.click();
         assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
         await panel.screenshot({path:`${out}/${engine}-${lang}-${width}${enlarged?'-200':''}.png`});
