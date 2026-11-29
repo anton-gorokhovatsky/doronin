@@ -209,11 +209,17 @@ export async function checkDiaryWidget(page) {
   await page.keyboard.press(tabKey);
   assert(await close.evaluate(el => document.activeElement === el),
     'The close button follows the diary link in sequential keyboard navigation');
-  const scrollBeforeClose = await page.evaluate(() => scrollY);
-  await close.press('Enter');
+  await close.evaluate(element => {
+    element.addEventListener('click', () => {
+      element.scrollBeforeDismissal = scrollY;
+    }, { capture: true, once: true });
+  });
+  await page.keyboard.press('Enter');
   await widget.waitFor({ state: 'hidden' });
   assert.equal(await page.evaluate(() => document.activeElement.tagName), 'MAIN',
     'Keyboard dismissal returns focus to the reading content');
+  const scrollBeforeClose = await close.evaluate(element => element.scrollBeforeDismissal);
+  assert(Number.isFinite(scrollBeforeClose), 'Enter activated the close button');
   assert.equal(await page.evaluate(() => scrollY), scrollBeforeClose, 'Dismissal never jumps the reading position');
   await scrollTo(notes.top);
   assert(await widget.isHidden(), 'Scrolling never restores a dismissed card');
