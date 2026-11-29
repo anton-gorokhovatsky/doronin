@@ -98,16 +98,41 @@ try {
         assert.equal(await page.locator('[data-film-total]').innerText(),'38:36');
         assert.match(await page.locator('[data-film-distance-value]').innerText(),/^1001[,.]0$/);
         await video.evaluate(element => {
+          element.replayEvents = [];
+          for (const type of ['seeking', 'seeked', 'waiting', 'canplay', 'play', 'playing', 'pause', 'ended', 'error']) {
+            element.addEventListener(type, () => {
+              element.replayEvents.push({ type, time: element.currentTime, readyState: element.readyState });
+            });
+          }
           element.addEventListener('playing', () => {
             element.replayStartTime = element.currentTime;
           }, {once:true});
         });
-        await replay.click();
-        await page.waitForFunction(() => {
-          const element = document.querySelector('[data-film-video]');
-          return !element.paused && element.currentTime > element.replayStartTime + .2;
-        });
-        assert(await video.evaluate(element => element.replayStartTime < 2), 'Replay starts from the beginning');
+        try {
+          await replay.click();
+          await page.waitForFunction(() => {
+            const element = document.querySelector('[data-film-video]');
+            return !element.paused && element.currentTime > element.replayStartTime + .2;
+          });
+          assert(await video.evaluate(element => element.replayStartTime < 2), 'Replay starts from the beginning');
+        } catch (error) {
+          console.error('Film replay state', await video.evaluate(element => ({
+            events: element.replayEvents.slice(-12),
+            time: element.currentTime,
+            startedAt: element.replayStartTime,
+            paused: element.paused,
+            seeking: element.seeking,
+            readyState: element.readyState,
+            networkState: element.networkState,
+            mediaError: element.error?.code,
+            muted: element.muted,
+            playing: document.querySelector('[data-film-play]').dataset.playing,
+            label: document.querySelector('[data-film-play-label]').textContent,
+            status: document.querySelector('[data-film-status]').textContent,
+          })));
+          await page.screenshot({path:`${out}/${engine}-${lang}-${width}-replay-failure.png`});
+          throw error;
+        }
         await play.click();
         assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
         await panel.screenshot({path:`${out}/${engine}-${lang}-${width}${enlarged?'-200':''}.png`});
