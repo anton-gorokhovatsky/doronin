@@ -4,6 +4,7 @@ import {mkdir,readFile,writeFile} from 'node:fs/promises';
 import {chromium,webkit} from 'playwright';
 import {startSiteServer} from './lib/site-server.mjs';
 import {checkFilmLoading} from './lib/film-loading-checks.mjs';
+import { scrollReadingPosition } from './lib/diary-widget-checks.mjs';
 
 const record = JSON.parse(await readFile('src/assets/ride-2024.json','utf8'));
 const timing = JSON.parse(await readFile('src/ride-2024-laps.json','utf8'));
@@ -109,6 +110,21 @@ try {
           }, {once:true});
         });
         try {
+          // The fixed diary shortcut can cover a control at the bottom edge.
+          // Scroll the replay control into the reading area before clicking.
+          const replayPosition = await replay.evaluate(element => {
+            const bounds = element.getBoundingClientRect();
+            return scrollY + bounds.top + bounds.height / 2 - innerHeight / 2;
+          });
+          await scrollReadingPosition(page, replayPosition);
+          await page.waitForFunction(() => {
+            const button = document.querySelector('[data-film-play]');
+            const bounds = button.getBoundingClientRect();
+            return button.contains(document.elementFromPoint(
+              bounds.left + bounds.width / 2,
+              bounds.top + bounds.height / 2,
+            ));
+          });
           await replay.click();
           await page.waitForFunction(() => {
             const element = document.querySelector('[data-film-video]');
