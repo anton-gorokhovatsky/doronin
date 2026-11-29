@@ -111,14 +111,16 @@ function initCalendar(notice, latest, lang) {
     calendar.toggleAttribute('data-focus-obscured', obscured);
   };
   close.addEventListener('click', event => {
-    const keyboard = event.detail === 0;
+    if (event.detail === 0 && main) {
+      const position = { left: window.scrollX, top: window.scrollY };
+      main.setAttribute('tabindex', '-1');
+      // Transfer focus before hiding the active control and cancel native focus scrolling.
+      main.focus({ preventScroll: true });
+      window.scrollTo({ ...position, behavior: 'instant' });
+    }
     dismissed = true;
     try { sessionStorage.setItem(dismissalKey, '1'); } catch { /* Still dismiss this page. */ }
     syncVisibility();
-    if (keyboard && main) {
-      main.setAttribute('tabindex', '-1');
-      main.focus({ preventScroll: true });
-    }
   });
   let visibilityFrame = 0;
   const scheduleVisibility = () => {
