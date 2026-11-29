@@ -23,10 +23,14 @@
 
 ## Сборка и проверка
 
+`pnpm install` устанавливает версию Node.js из `package.json` для команд проекта.
+
 ```sh
-node scripts/validate-project-plan.mjs
-node src/build.mjs site
-node src/check.mjs site
+pnpm install --frozen-lockfile --store-dir .pnpm-store
+pnpm exec node --version
+pnpm plan:check
+pnpm build:site
+pnpm check site
 ```
 
 Социальные превью воспроизводимо пересобираются из текущего постера командой

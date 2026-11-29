@@ -3,6 +3,13 @@
   "private": true,
   "packageManager": "pnpm@11.9.0",
   "type": "module",
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": "24.22.3",
+      "onFail": "download"
+    }
+  },
   "scripts": {
     "build": "node src/build.mjs",
     "build:site": "node src/build.mjs site",
