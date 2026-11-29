@@ -39,4 +39,9 @@ jobs:
         continue-on-error: true
 
       - name: Run journey, diary and screenshots on Ubuntu
-        run: pnpm gate --check journey --check diary --check screenshots
+        run: |
+          pnpm build:site
+          node src/check.mjs site
+          node scripts/journey-browser-check.mjs site
+          node scripts/diary-widget-check.mjs site
+          node scripts/screenshot-gate.mjs site
