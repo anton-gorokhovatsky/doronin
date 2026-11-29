@@ -31,19 +31,29 @@ export async function readWidgetObstruction(page, scope = 'main') {
   }, scope);
 }
 
-// Native scrolling reaches WebKit's rendering thread asynchronously. Wait for
-// the scroll event before the next painted frames, not frames from the old position.
+// Native scrolling and history restoration can update the offset asynchronously.
+// Check the destination across frames so a missing scroll event cannot stall the test.
 export async function scrollReadingPosition(page, y) {
-  await page.evaluate(y => new Promise(resolve => {
-    const afterScroll = () => requestAnimationFrame(() => requestAnimationFrame(resolve));
+  const target = await page.evaluate(y => {
     const target = Math.max(0, Math.min(y, document.documentElement.scrollHeight - innerHeight));
-    if (Math.abs(scrollY - target) < 1) {
-      afterScroll();
-      return;
+    if (Math.abs(scrollY - target) >= 1) {
+      window.scrollTo({ top: target, behavior: 'instant' });
     }
-    window.addEventListener('scroll', afterScroll, { once: true });
-    window.scrollTo({ top: target, behavior: 'instant' });
-  }), y);
+    return target;
+  }, y);
+  try {
+    const settled = await page.waitForFunction(position => {
+      if (Math.abs(scrollY - position.target) >= 1) {
+        position.consecutiveSamples = 0;
+        return false;
+      }
+      // The confirmation is two animation frames after the first matching sample.
+      return ++position.consecutiveSamples >= 3;
+    }, { target, consecutiveSamples: 0 }, { polling: 'raf', timeout: 5000 });
+    await settled.dispose();
+  } catch (cause) {
+    throw new Error(`Reading position did not settle at ${target}px on ${page.url()}`, { cause });
+  }
 }
 
 export async function checkDiaryWidget(page) {
