@@ -205,8 +205,10 @@ export async function checkDiaryWidget(page) {
   assert(await page.locator('[data-return-update]').isHidden());
 
   await widget.locator('a').focus();
-  await page.keyboard.press('Tab');
-  assert(await close.evaluate(el => document.activeElement === el));
+  const tabKey = page.context().browser().browserType().name() === 'webkit' ? 'Alt+Tab' : 'Tab';
+  await page.keyboard.press(tabKey);
+  assert(await close.evaluate(el => document.activeElement === el),
+    'The close button follows the diary link in sequential keyboard navigation');
   const scrollBeforeClose = await page.evaluate(() => scrollY);
   await close.press('Enter');
   await widget.waitFor({ state: 'hidden' });

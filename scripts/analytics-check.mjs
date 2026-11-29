@@ -76,7 +76,14 @@ try {
     await page.locator('.site-nav [data-language-switch]').click();
     if (!await page.locator('.nav-shell').evaluate(el => el.open)) await page.locator('.menu-toggle').click();
     await page.locator('.nav-shell .site-nav__link[href="#distance"]').click();
-    await page.locator('[data-calendar-details] > summary').click();
+    const calendar = page.locator('[data-calendar-details]');
+    const summary = calendar.locator(':scope > summary');
+    if (await calendar.evaluate(element => element.open)) await summary.click();
+    assert.equal(await calendar.evaluate(element => element.open), false, 'The audience can close the calendar before reopening it');
+    const goalsBeforeOpening = (await calls(page)).filter(([, command]) => command === 'reachGoal');
+    assert(!goalsBeforeOpening.some(([, , id]) => id === 'calendar_open'), 'Closing the calendar does not send calendar_open');
+    await summary.click();
+    assert.equal(await calendar.evaluate(element => element.open), true, 'The audience can open the calendar');
     await page.locator('.proof-sources > summary').click();
     const events = (await calls(page)).filter(([, command]) => command === 'reachGoal');
     for (const goal of ['menu_open', 'theme_change', 'language_switch', 'chapter_navigation', 'calendar_open', 'proof_open', 'project_explore']) {

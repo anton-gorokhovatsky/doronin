@@ -81,7 +81,12 @@ export async function readLayout(page) {
       }
       for (let current = element; current; current = current.parentElement) {
         const currentStyle = getComputedStyle(current);
+        const screenReaderOnly =
+          current.classList.contains("sr-only") &&
+          ["absolute", "fixed"].includes(currentStyle.position) &&
+          currentStyle.clip === "rect(0px, 0px, 0px, 0px)";
         if (
+          screenReaderOnly ||
           current.hidden ||
           current.inert ||
           currentStyle.display === "none" ||

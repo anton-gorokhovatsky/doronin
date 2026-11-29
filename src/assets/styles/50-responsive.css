@@ -1997,6 +1997,10 @@
     font-size: min(1em, 13.5vw);
   }
 
+  .hero-peaks {
+    width: calc(100% - var(--page-gutter) / 2);
+  }
+
   .manifesto h2,
   .section-heading h2,
   .section-heading--compact > h2,

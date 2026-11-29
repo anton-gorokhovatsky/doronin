@@ -30,9 +30,44 @@ export async function checkHero({ page, testCase, prefix }) {
       })
       .filter((icon) => icon.width > 0 && icon.height > 0);
 
+    const iconRoles = [
+      {
+        icon: "svg.icon--disclosure",
+        controls: [
+          ".calendar-program > summary",
+          "#diary-index > summary",
+          "#proof-sources > summary",
+          ".interviews__archive > summary",
+          ".partner-media__sources > summary",
+        ],
+      },
+      {
+        icon: "svg.media-toggle-icon",
+        controls: [
+          "button[data-video-toggle]",
+          "button[data-story-video-toggle]",
+          "button[data-film-play]",
+        ],
+      },
+    ];
+    const roleMismatches = iconRoles.flatMap(({ icon, controls }) => {
+      const owners = controls.join(",");
+      const incorrectControls = controls
+        .filter((selector) => {
+          const matches = [...document.querySelectorAll(selector)];
+          return matches.length === 0 || matches.some(
+            (control) => control.querySelectorAll(icon).length !== 1,
+          );
+        })
+        .map((selector) => `Expected one ${icon} inside each ${selector}`);
+      const misplacedIcons = [...document.querySelectorAll(icon)]
+        .filter((element) => !element.closest(owners))
+        .map(() => `${icon} outside its controls`);
+      return [...incorrectControls, ...misplacedIcons];
+    });
+
     return {
-      disclosureCount: document.querySelectorAll(".icon--disclosure").length,
-      mediaToggleCount: document.querySelectorAll(".media-toggle-icon").length,
+      roleMismatches,
       malformed: visibleIcons.filter(
         (icon) => Math.abs(icon.width - icon.height) > 0.5,
       ),
@@ -50,8 +85,8 @@ export async function checkHero({ page, testCase, prefix }) {
     `${prefix}: icon aspect ratios diverged (${JSON.stringify(iconAudit.malformed)})`,
   );
   expect(
-    iconAudit.disclosureCount === 6 && iconAudit.mediaToggleCount === 3,
-    `${prefix}: shared icon roles regressed (${JSON.stringify(iconAudit)})`,
+    iconAudit.roleMismatches.length === 0,
+    `${prefix}: shared icon roles regressed (${iconAudit.roleMismatches.join(" | ")})`,
   );
   expect(
     iconAudit.semanticLeaks.length === 0,
