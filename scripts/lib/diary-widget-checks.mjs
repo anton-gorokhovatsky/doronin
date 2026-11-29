@@ -216,6 +216,9 @@ export async function checkDiaryWidget(page) {
   });
   await page.keyboard.press('Enter');
   await widget.waitFor({ state: 'hidden' });
+  await page.evaluate(() => new Promise(resolve => {
+    requestAnimationFrame(() => requestAnimationFrame(resolve));
+  }));
   assert.equal(await page.evaluate(() => document.activeElement.tagName), 'MAIN',
     'Keyboard dismissal returns focus to the reading content');
   const scrollBeforeClose = await close.evaluate(element => element.scrollBeforeDismissal);
