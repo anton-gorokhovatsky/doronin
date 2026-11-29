@@ -1,4 +1,4 @@
-name: WebKit replay diagnostic
+name: WebKit journey diagnostic
 
 on:
   workflow_dispatch:
@@ -11,8 +11,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  ride-film-playback:
-    runs-on: macos-15
+  journey-diagnostic:
+    runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v6
@@ -31,20 +31,12 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Install native WebKit
-        run: pnpm exec playwright install webkit
+      - name: Install browser engines
+        run: pnpm exec playwright install --with-deps chromium webkit
 
-      - name: Build and check archival film playback
+      - name: Build and check widget dismissal in WebKit
         run: |
           pnpm build:site
-          node scripts/ride-film-check.mjs site
+          node scripts/journey-browser-check.mjs site
         env:
-          RIDE_FILM_ENGINES: webkit
-
-      - name: Upload WebKit playback screenshots
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: native-webkit-ride-film
-          path: artifacts/gate/automated/ride-film
-
+          CHECK_ENGINES: webkit
