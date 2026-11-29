@@ -1,4 +1,4 @@
-name: Diary scroll diagnostic
+name: Diary action diagnostic
 
 on:
   workflow_dispatch:
@@ -42,4 +42,9 @@ jobs:
       - name: Diagnose diary scrolling on Ubuntu
         run: |
           pnpm build:site
-          timeout 180s node scripts/diary-widget-check.mjs site
+          if DEBUG=pw:api timeout 120s node scripts/diary-widget-check.mjs site > /tmp/doronin-diary-api.log 2>&1; then
+            grep -E 'PASS diary|\[widget\]' /tmp/doronin-diary-api.log
+          else
+            tail -180 /tmp/doronin-diary-api.log
+            exit 1
+          fi

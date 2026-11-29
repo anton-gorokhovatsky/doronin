@@ -26,7 +26,9 @@ try {
       return url.origin === server.origin && !url.pathname.endsWith('.mp4') ? route.continue() : route.abort();
     });
     await page.goto(`${server.origin}/${locale === 'en' ? 'en/' : ''}${enlarged ? '?text=200' : ''}`, { waitUntil: 'load' });
+    console.log('[widget] Wait for initial fonts');
     await page.evaluate(() => document.fonts.ready);
+    console.log('[widget] Initial fonts ready');
     const { positionInReading } = await checkDiaryWidget(page);
     console.log('[widget] Reading interactions passed', locale, width, !!enlarged);
     const widget = page.locator('.return-calendar');

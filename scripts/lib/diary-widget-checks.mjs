@@ -76,6 +76,7 @@ export async function checkDiaryWidget(page) {
     return { top: box.top + scrollY, bottom: box.bottom + scrollY };
   });
   const height = await page.evaluate(() => innerHeight);
+  console.log('[widget] font fixture');
   const textScale = await page.locator('html').evaluate(el => el.style.fontSize);
   const reload = async () => {
     await page.reload();
@@ -86,6 +87,7 @@ export async function checkDiaryWidget(page) {
     await page.evaluate(() => document.fonts.ready);
   };
   await page.locator('.hero__actions [href="#diary"]').focus();
+  console.log('[widget] scroll to hero');
   await scrollTo(0);
   await widget.waitFor({ state: 'hidden' });
   const chapter = await bounds('#manifesto-title');
@@ -104,6 +106,7 @@ export async function checkDiaryWidget(page) {
   await scrollTo(entrance + 32);
   await widget.waitFor({ state: 'visible' });
 
+  console.log('[widget] second screen');
   const secondScreen = Math.max(entrance + 32, (await bounds('#about')).top - height * 0.25);
   await scrollTo(secondScreen);
   assert(await widget.isVisible(), 'The shortcut is already visible on the second screen');
@@ -116,6 +119,7 @@ export async function checkDiaryWidget(page) {
   await page.mouse.move(original.x + 2, original.y + 2);
   let coveredPositions = 0;
   let coveredPosition;
+  console.log('[widget] steady scroll samples');
   for (const y of [...stops, ...stops.toReversed()]) {
     await scrollTo(y);
     const state = await readWidgetObstruction(page);
@@ -131,6 +135,7 @@ export async function checkDiaryWidget(page) {
   // Sample every painted frame while crossing a formerly obstructed position.
   // No pause, hover or pointer engagement is required to keep the card visible.
   await scrollTo(coveredPosition - 24);
+  console.log('[widget] continuous frame samples');
   const frames = await page.evaluate(() => new Promise(resolve => {
     const samples = [];
     let step = 0;
@@ -144,6 +149,7 @@ export async function checkDiaryWidget(page) {
     next();
   }));
   assert(frames.every(Boolean), 'The card remains visible on every frame of ordinary scrolling');
+  console.log('[widget] continuous samples collected');
   await page.mouse.move(0, 0);
   const positionInReading = async start => {
     await scrollTo(Math.max(entrance + 32, Math.min(start, end)));
@@ -171,6 +177,7 @@ export async function checkDiaryWidget(page) {
       innerWidth <= 640 || w.boxShadow === m.boxShadow];
   });
   assert(material.every(Boolean), 'The accepted menu glass and shorter mobile shadow are preserved');
+  console.log('[widget] film notes before footer');
   const notes = await bounds('.ride-film__notes');
   await positionInReading(notes.top - height * 0.68);
   assert(await widget.isVisible(), 'Film paragraphs no longer make the shortcut disappear');
@@ -188,6 +195,7 @@ export async function checkDiaryWidget(page) {
   await positionInReading(end);
   assert.deepEqual(await widget.boundingBox(), original, 'Returning from the footer preserves the card');
 
+  console.log('[widget] toggle menu');
   await page.locator('.menu-toggle').click();
   await widget.waitFor({ state: 'hidden' });
   await page.locator('.menu-toggle').click();
@@ -196,6 +204,7 @@ export async function checkDiaryWidget(page) {
     !document.querySelector('.return-calendar').inert);
   // A focused page action remains operable for keyboard users. Pointer focus
   // must not reintroduce the reading-collision visibility toggle.
+  console.log('[widget] test focus obstruction');
   const pageAction = page.locator('[data-calendar-details] > summary');
   const pageActionBounds = await bounds('[data-calendar-details] > summary');
   const widgetTop = await widget.evaluate(el => el.getBoundingClientRect().top);
@@ -211,6 +220,7 @@ export async function checkDiaryWidget(page) {
   assert(await widget.isVisible(), 'Pointer focus does not make the diary shortcut disappear');
   await pageAction.evaluate(el => el.blur());
 
+  console.log('[widget] direct diary link');
   const latest = await page.evaluate(() =>
     JSON.parse(document.querySelector('#project-updates-data').textContent)
       .filter(item => item.kind === 'diary').at(-1));
@@ -219,9 +229,11 @@ export async function checkDiaryWidget(page) {
   assert.equal(await widget.locator('[data-calendar-date]').getAttribute('datetime'), latest.date);
   await widget.locator('[data-calendar-link]').click();
   await page.waitForFunction(id => document.activeElement?.id === id, latest.href.slice(1));
+  console.log('[widget] before reload at entry');
   await positionInReading((await bounds('#diary')).top);
   await reload();
   await positionInReading((await bounds('#diary')).top);
+  console.log('[widget] reload at entry finished');
   assert(await page.locator('[data-return-update]').isHidden());
 
   await widget.locator('a').focus();
