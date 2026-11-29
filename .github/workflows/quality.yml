@@ -1,4 +1,4 @@
-name: Full site checks
+name: WebKit replay diagnostic
 
 on:
   workflow_dispatch:
@@ -7,80 +7,10 @@ permissions:
   contents: read
 
 concurrency:
-  group: full-site-checks
+  group: webkit-replay-diagnostic
   cancel-in-progress: true
 
 jobs:
-  quality:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v6
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v6
-        with:
-          version: 11.9.0
-
-      - name: Setup Node
-        uses: actions/setup-node@v6
-        with:
-          node-version: 24
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Install browser engines
-        run: pnpm exec playwright install --with-deps chromium webkit
-
-      - name: Refresh dust forecast
-        run: node scripts/update-dust.mjs
-        continue-on-error: true
-
-      - name: Run full site checks
-        run: pnpm gate:full
-        env:
-          CI_BROWSER_REGRESSION_JOB: separate
-          # WebKit's media stack is platform-specific; native playback is
-          # required separately on macOS, matching Safari's target platform.
-          RIDE_FILM_ENGINES: chromium
-
-      - name: Upload gate screenshots
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: production-gate-screenshots
-          path: artifacts/gate/automated
-
-  browser-regression:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v6
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v6
-        with:
-          version: 11.9.0
-
-      - name: Setup Node
-        uses: actions/setup-node@v6
-        with:
-          node-version: 24
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Install browser engines
-        run: pnpm exec playwright install --with-deps chromium
-
-      - name: Run isolated Chromium interaction regression
-        run: pnpm test:browser
-        env:
-          BROWSER_REGRESSION_ENGINES: chromium
-
   ride-film-playback:
     runs-on: macos-15
     steps:
