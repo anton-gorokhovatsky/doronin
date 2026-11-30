@@ -23,7 +23,7 @@ try {
   for(const [name,engine] of selectBrowserEngines({chromium,webkit})) {
     const browser=await engine.launch();
     try {
-      for(const [lang,width,text] of [['en',320,true],['en',320,true],['en',320,true]]) {
+      for(const [lang,width,text] of [['ru',1440,false],['ru',390,false],['en',320,true]]) {
         console.log(`[journey] ${name} ${lang} ${width}${text ? ' / 200% text' : ''}`);
         const page=await browser.newPage({viewport:{width,height:900},reducedMotion:'reduce'});
         const errors=[];page.on('pageerror',error=>errors.push(error.message));

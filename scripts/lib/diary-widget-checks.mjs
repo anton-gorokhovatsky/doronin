@@ -263,29 +263,13 @@ export async function checkDiaryWidget(page) {
   assert(await close.evaluate(el => document.activeElement === el),
     'The close button follows the diary link in sequential keyboard navigation');
   await close.evaluate(element => {
-    const value = selector => {
-      const node = document.querySelector(selector);
-      const rect = node?.getBoundingClientRect();
-      return rect && { top: rect.top, bottom: rect.bottom, height: rect.height };
-    };
-    element.sampleReadingState = (event) => ({
-      event, time: performance.now(), scrollY, scrollHeight: document.documentElement.scrollHeight,
-      diary: value('#diary-title'), entry: value(location.hash + ' h3'), notes: value('.ride-film__context p'),
-      focus: document.activeElement.id || document.activeElement.tagName,
-      fonts: document.fonts.status, ready: document.readyState,
-    });
-    window.dismissalTrace = [element.sampleReadingState('before Enter')];
-    const record = event => {
-      if (window.dismissalTrace.length < 30) window.dismissalTrace.push(element.sampleReadingState(event.type));
-    };
-    for (const type of ['scroll', 'resize', 'focusin', 'focusout']) window.addEventListener(type, record, true);
     element.addEventListener('click', () => {
-      window.dismissalTrace.push(element.sampleReadingState('click capture'));
-      requestAnimationFrame(() => {
-        window.dismissalTrace.push(element.sampleReadingState('first frame'));
-        requestAnimationFrame(() => window.dismissalTrace.push(element.sampleReadingState('second frame')));
-      });
-      element.scrollBeforeDismissal = scrollY;
+      const title = document.querySelector('#diary-title').getBoundingClientRect();
+      element.readingBeforeDismissal = {
+        scroll: scrollY,
+        top: title.top,
+        inView: title.bottom > 0 && title.top < innerHeight,
+      };
     }, { capture: true, once: true });
   });
   await page.keyboard.press('Enter');
@@ -293,16 +277,16 @@ export async function checkDiaryWidget(page) {
   await waitForVisibilityUpdate();
   assert.equal(await page.evaluate(() => document.activeElement.tagName), 'MAIN',
     'Keyboard dismissal returns focus to the reading content');
-  const scrollBeforeClose = await close.evaluate(element => element.scrollBeforeDismissal);
-  assert(Number.isFinite(scrollBeforeClose), 'Enter activated the close button');
-  const scrollAfterClose = await page.evaluate(() => scrollY);
-  // WebKit can report either adjacent CSS pixel while an anchored layout settles.
-  console.log('DISMISSAL POSITION TRACE', JSON.stringify(await close.evaluate(element => [
-    ...window.dismissalTrace, element.sampleReadingState('after Enter'),
-  ])));
+  const beforeClose = await close.evaluate(element => element.readingBeforeDismissal);
+  assert(beforeClose?.inView, 'Enter activated the close button while reading the diary');
+  const afterClose = await page.locator('#diary-title').evaluate(element => {
+    const { top, bottom } = element.getBoundingClientRect();
+    return { scroll: scrollY, top, inView: bottom > 0 && top < innerHeight };
+  });
+  // Native scroll anchoring can change document coordinates while keeping the words in place.
   const allowedShift = isWebKit ? 1 : 0;
-  assert(Math.abs(scrollAfterClose - scrollBeforeClose) <= allowedShift,
-    `Dismissal keeps the reading position: ${scrollBeforeClose}px to ${scrollAfterClose}px`);
+  assert(afterClose.inView && Math.abs(afterClose.top - beforeClose.top) <= allowedShift,
+    `Dismissal keeps the diary title in place: ${beforeClose.top}px to ${afterClose.top}px (scroll ${beforeClose.scroll}px to ${afterClose.scroll}px)`);
   await scrollTo(notes.top);
   assert(await widget.isHidden(), 'Scrolling never restores a dismissed card');
   await reload();

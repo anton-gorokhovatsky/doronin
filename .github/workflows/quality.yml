@@ -1,4 +1,4 @@
-name: WebKit keyboard dismissal trace
+name: Browser journey and lifecycle checks
 
 on:
   workflow_dispatch:
@@ -39,10 +39,13 @@ jobs:
         run: node scripts/update-dust.mjs
         continue-on-error: true
 
-      - name: Trace WebKit keyboard dismissal with 200 percent text
+      - name: Run analytics, journey, diary and screenshots
         run: |
           pnpm build:site
-          CHECK_ENGINES=webkit timeout 180s node scripts/journey-browser-check.mjs site
+          timeout 90s node scripts/analytics-check.mjs site
+          timeout 240s node scripts/journey-browser-check.mjs site
+          timeout 160s node scripts/diary-widget-check.mjs site
+          timeout 150s node scripts/screenshot-gate.mjs site
 
       - name: Upload gate screenshots
         if: always()
@@ -50,4 +53,41 @@ jobs:
         with:
           name: production-gate-screenshots
           path: artifacts/gate/automated
+
+  ride-film-playback:
+    runs-on: macos-15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: 11.9.0
+
+      - name: Setup Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install native WebKit
+        run: pnpm exec playwright install webkit
+
+      - name: Build and check archival film playback
+        run: |
+          pnpm build:site
+          node scripts/ride-film-check.mjs site
+        env:
+          RIDE_FILM_ENGINES: webkit
+
+      - name: Upload WebKit playback screenshots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: native-webkit-ride-film
+          path: artifacts/gate/automated/ride-film
 
