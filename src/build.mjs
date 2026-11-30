@@ -153,6 +153,8 @@ const shared = {
   startDate: "2026-12-01",
   endDate: "2026-12-31",
   calendarNearStartDays: 30,
+  // Use "coverage" when the homepage is ready to publish fresh material from the course.
+  raceHomepageMode: "preparation",
 };
 
 const hasVerifiedProjectStatus =
@@ -215,6 +217,7 @@ const locales = {
       statusFallback: "Старт 1 декабря 2026",
       statusMeta: "11 111 км · 31 день",
       beforeForms: ["день до старта", "дня до старта", "дней до старта"],
+      startedLabel: "Витя вышел на старт!",
       activeLabel: "день из 31",
       finishedLabel: "Плановый период проекта завершён",
       latestUpdate: "Последнее подтверждённое обновление",
@@ -640,6 +643,7 @@ const locales = {
       statusFallback: "Starts December 1, 2026",
       statusMeta: "11,111 km · 31 days",
       beforeForms: ["day to start", "days to start", "days to start"],
+      startedLabel: "Victor has started!",
       activeLabel: "day of 31",
       finishedLabel: "The scheduled project period has ended",
       latestUpdate: "Latest verified update",
@@ -2195,6 +2199,9 @@ function renderPage(l) {
           data-lang="${l.lang}"
           data-start="${projectPlan.period.startDate}T00:00:00+04:00"
           data-end="${new Date(Date.parse(`${projectPlan.period.finishDate}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10)}T00:00:00+04:00"
+          data-race-homepage-mode="${shared.raceHomepageMode}"
+          data-start-notice-at="${projectPlan.period.startDate}T08:15:00+04:00"
+          data-started-label="${escapeAttribute(l.hero.startedLabel)}"
           data-before-one="${statusForms[0]}"
           data-before-few="${statusForms[1]}"
           data-before-many="${statusForms[2]}"

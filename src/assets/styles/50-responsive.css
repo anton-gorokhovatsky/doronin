@@ -1024,6 +1024,10 @@
     font-size: min(var(--type-service), calc(0.2rem + 3vw));
   }
 
+  .event-status__value[hidden] + .event-status__label {
+    grid-column: 1 / -1;
+  }
+
   .event-status__update {
     grid-column: 1 / -1;
     grid-row: 3;

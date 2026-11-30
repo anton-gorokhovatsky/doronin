@@ -584,9 +584,8 @@ const eventStatus = document.querySelector("[data-event-status]");
 if (eventStatus) {
   const start = new Date(eventStatus.dataset.start);
   const end = new Date(eventStatus.dataset.end);
-  const now = phaseFixture
-    ? new Date(phaseFixtureDates[phaseFixture])
-    : new Date();
+  const startNoticeAt = new Date(eventStatus.dataset.startNoticeAt);
+  const showCoverage = phaseFixture || eventStatus.dataset.raceHomepageMode === "coverage";
   const value = eventStatus.querySelector("[data-status-value]");
   const label = eventStatus.querySelector("[data-status-label]");
   const update = eventStatus.querySelector("[data-status-update]");
@@ -597,330 +596,360 @@ if (eventStatus) {
     ...eventStatus.querySelectorAll("[data-status-day]"),
   ];
   const day = 86_400_000;
-  let visibleSegments = 31;
-  let progressSegments = 0;
-  let statusTimeline = "project";
-  let showLiveUpdate = false;
-  let footerStatusText = "";
-  let footerCountValue = "";
-  let footerCountLabel = "";
-  let footerPrefixMode = "before";
-  let projectPhase = "before";
-  let calendarPhase = "far";
-
-  if (now < start) {
-    const days = Math.max(1, Math.ceil((start - now) / day));
-    const calendarDetails = document.querySelector("[data-calendar-details]");
-    const nearStartDays = Number.parseInt(
-      calendarDetails?.dataset.calendarNearDays || "30",
-      10,
-    );
-    calendarPhase = days <= nearStartDays ? "near" : "far";
-    visibleSegments = 12;
-    statusTimeline = "calendar";
-    progressSegments = Math.max(
-      0,
-      Math.min(
-        visibleSegments,
-        now.getFullYear() < start.getFullYear() ? 0 : now.getMonth() + 1,
-      ),
-    );
-    let form = eventStatus.dataset.beforeMany;
-
-    if (eventStatus.dataset.lang === "ru") {
-      const mod10 = days % 10;
-      const mod100 = days % 100;
-
-      if (mod10 === 1 && mod100 !== 11) {
-        form = eventStatus.dataset.beforeOne;
-      } else if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) {
-        form = eventStatus.dataset.beforeFew;
-      }
-    } else if (days === 1) {
-      form = eventStatus.dataset.beforeOne;
-    }
-
-    value.textContent = String(days);
-    label.textContent = form;
-    footerCountValue = String(days);
-    footerCountLabel = form.replace(
-      eventStatus.dataset.lang === "ru"
-        ? /\s+до\s+старта$/u
-        : /\s+to\s+start$/u,
-      "",
-    );
-    footerStatusText = `${footerCountValue} ${footerCountLabel}`;
-  } else if (now < end) {
-    const projectDay = Math.min(31, Math.floor((now - start) / day) + 1);
-    progressSegments = projectDay;
-    showLiveUpdate = true;
-    footerPrefixMode = "active";
-    projectPhase = "active";
-    calendarPhase = "active";
-    value.textContent = String(projectDay).padStart(2, "0");
-    label.textContent = eventStatus.dataset.active;
-    footerCountValue = value.textContent;
-    footerCountLabel = label.textContent;
-    footerStatusText = `${footerCountValue} ${footerCountLabel}`;
-  } else {
-    progressSegments = 31;
-    showLiveUpdate = true;
-    footerPrefixMode = "finished";
-    projectPhase = "finished";
-    calendarPhase = "finished";
-    value.textContent = "31/31";
-    label.textContent = eventStatus.dataset.finished;
-    footerStatusText = label.textContent;
-  }
-
-  railElement?.style.setProperty(
-    "--status-segment-count",
-    String(visibleSegments),
-  );
-  if (railElement) {
-    railElement.dataset.statusTimeline = statusTimeline;
-  }
-
-  rail.forEach((segment, index) => {
-    segment.hidden = index >= visibleSegments;
-    segment.classList.toggle("is-elapsed", index < progressSegments);
-    segment.classList.toggle(
-      "is-current",
-      progressSegments > 0 && index === progressSegments - 1,
-    );
-  });
-
-  if (update && showLiveUpdate) {
-    if (eventStatus.dataset.liveVerified === "true") {
-      const locale = eventStatus.dataset.lang === "ru" ? "ru-RU" : "en-US";
-      const distance = new Intl.NumberFormat(locale, {
-        maximumFractionDigits: 2,
-      }).format(Number(eventStatus.dataset.liveDistance));
-      const updatedAt = new Intl.DateTimeFormat(locale, {
-        day: "numeric",
-        month: "short",
-        hour: "2-digit",
-        minute: "2-digit",
-      }).format(new Date(eventStatus.dataset.liveUpdated));
-      const parts = [
-        `${distance}\u00a0${eventStatus.dataset.liveUnit}`,
-        eventStatus.dataset.liveDiscipline,
-        updatedAt,
-        eventStatus.dataset.liveNote,
-      ].filter(Boolean);
-
-      updateText.textContent = `${eventStatus.dataset.latestUpdate}: ${parts.join(" · ")}`;
-      if (
-        updateSource &&
-        eventStatus.dataset.liveSourceLabel &&
-        eventStatus.dataset.liveSourceUrl
-      ) {
-        updateSource.textContent = `${eventStatus.dataset.sourceLabel}: ${eventStatus.dataset.liveSourceLabel}`;
-        updateSource.href = eventStatus.dataset.liveSourceUrl;
-        updateSource.hidden = false;
-      }
-    } else {
-      updateText.textContent = eventStatus.dataset.statusPending;
-      if (updateSource) updateSource.hidden = true;
-    }
-
-    update.hidden = false;
-  }
-
-  const partnerCountdown = document.querySelector("[data-partner-countdown]");
-
-  if (partnerCountdown) {
-    partnerCountdown.textContent = `${value.textContent}\u00a0${label.textContent}`;
-  }
-
-  for (const menuStatus of document.querySelectorAll("[data-menu-status]")) {
-    const menuValue = menuStatus.querySelector("[data-menu-status-value]");
-    const menuLabel = menuStatus.querySelector("[data-menu-status-label]");
-
-    const compactJourney = menuStatus.closest(".site-nav__journey");
-    if (menuValue) {
-      menuValue.textContent = projectPhase === "before" && compactJourney
-        ? `${footerCountValue}\u00a0${footerCountLabel}`
-        : value.textContent;
-      syncOpticalStart(menuValue);
-    }
-
-    if (menuLabel) {
-      menuLabel.textContent = projectPhase === "before" && compactJourney
-        ? eventStatus.dataset.lang === "ru" ? "до старта" : "to start"
-        : label.textContent;
-    }
-
-    menuStatus.setAttribute(
-      "aria-label",
-      `${value.textContent} ${label.textContent}`,
-    );
-  }
-
-  const headerProgress = Math.max(
-    0,
-    Math.min(12, Math.round((progressSegments / visibleSegments) * 12)),
-  );
-
-  for (const headerRail of document.querySelectorAll(".header-status__rail")) {
-    [...headerRail.children].forEach((segment, index) => {
-      segment.classList.toggle("is-elapsed", index < headerProgress);
-      segment.classList.toggle(
-        "is-current",
-        headerProgress > 0 && index === headerProgress - 1,
-      );
-    });
-  }
-
+  const calendarDetails = document.querySelector("[data-calendar-details]");
   const footerCountdown = document.querySelector("[data-footer-countdown]");
   const footerPrefix = document.querySelector("[data-footer-prefix]");
+  const scheduledLabel = label.textContent;
+  const scheduledFooterDate = footerCountdown?.querySelector("time");
+  const scheduledFooterPrefix = footerPrefix?.textContent;
+  let calendarPhase = "far";
 
-  if (footerCountdown) {
-    footerCountdown.textContent = footerStatusText;
-    syncOpticalStart(footerCountdown);
+  function syncEventStatus() {
+    const now = phaseFixture ? new Date(phaseFixtureDates[phaseFixture]) : new Date();
+    const previousCalendarPhase = document.body.dataset.calendarPhase;
+    const holdRaceStatus = now >= start && !showCoverage;
+    let visibleSegments = 31;
+    let progressSegments = 0;
+    let statusTimeline = "project";
+    let showLiveUpdate = false;
+    let footerStatusText = "";
+    let footerCountValue = "";
+    let footerCountLabel = "";
+    let footerPrefixMode = "before";
+    let projectPhase = "before";
+    calendarPhase = "far";
+    value.hidden = holdRaceStatus;
 
-    const numericTarget = Number.parseInt(footerCountValue, 10);
+    if (now < start) {
+      const days = Math.max(1, Math.ceil((start - now) / day));
+      const nearStartDays = Number.parseInt(
+        calendarDetails?.dataset.calendarNearDays || "30",
+        10,
+      );
+      calendarPhase = days <= nearStartDays ? "near" : "far";
+      visibleSegments = 12;
+      statusTimeline = "calendar";
+      progressSegments = Math.max(
+        0,
+        Math.min(
+          visibleSegments,
+          now.getFullYear() < start.getFullYear() ? 0 : now.getMonth() + 1,
+        ),
+      );
+      let form = eventStatus.dataset.beforeMany;
 
-    if (Number.isFinite(numericTarget) && footerCountLabel) {
-      const countValue = document.createElement("span");
-      const countSizer = document.createElement("span");
-      const countLive = document.createElement("span");
-      const countLabel = document.createElement("span");
-      const countAccessible = document.createElement("span");
-      countValue.dataset.footerCountdownValue = "";
-      countSizer.dataset.footerCountdownSizer = "";
-      countLive.dataset.footerCountdownLive = "";
-      countLabel.dataset.footerCountdownLabel = "";
-      countValue.setAttribute("aria-hidden", "true");
-      countLabel.setAttribute("aria-hidden", "true");
-      countSizer.textContent = footerCountValue;
-      countLive.textContent = footerCountValue;
-      countLabel.textContent = footerCountLabel;
-      countAccessible.className = "sr-only";
-      countAccessible.textContent = footerStatusText;
-      countValue.append(countSizer, countLive);
-      footerCountdown.replaceChildren(countValue, countLabel, countAccessible);
-    }
-  }
+      if (eventStatus.dataset.lang === "ru") {
+        const mod10 = days % 10;
+        const mod100 = days % 100;
 
-  if (footerPrefix) {
-    footerPrefix.textContent = footerPrefix.dataset[footerPrefixMode];
-  }
+        if (mod10 === 1 && mod100 !== 11) {
+          form = eventStatus.dataset.beforeOne;
+        } else if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) {
+          form = eventStatus.dataset.beforeFew;
+        }
+      } else if (days === 1) {
+        form = eventStatus.dataset.beforeOne;
+      }
 
-  document.body.dataset.projectPhase = projectPhase;
-  document.body.dataset.calendarPhase = calendarPhase;
-  if (phaseFixture) {
-    document.body.dataset.phaseFixture = phaseFixture;
-  }
-  if (calendarFixture) {
-    document.body.dataset.calendarFixture = calendarFixture;
-  }
-
-  for (const phaseCopy of document.querySelectorAll("[data-phase-copy]")) {
-    const copy = phaseCopy.dataset[projectPhase];
-
-    if (copy) {
-      phaseCopy.textContent = copy;
-    }
-  }
-
-  for (const phaseItem of document.querySelectorAll(
-    "[data-project-phase-item]",
-  )) {
-    if (phaseItem.dataset.projectPhaseItem === projectPhase) {
-      phaseItem.setAttribute("aria-current", "step");
+      value.textContent = String(days);
+      label.textContent = form;
+      footerCountValue = String(days);
+      footerCountLabel = form.replace(
+        eventStatus.dataset.lang === "ru"
+          ? /\s+до\s+старта$/u
+          : /\s+to\s+start$/u,
+        "",
+      );
+      footerStatusText = `${footerCountValue} ${footerCountLabel}`;
+    } else if (holdRaceStatus) {
+      calendarPhase = "near";
+      visibleSegments = 12;
+      progressSegments = visibleSegments;
+      statusTimeline = "calendar";
+      value.textContent = "";
+      label.textContent = now >= startNoticeAt ? eventStatus.dataset.startedLabel : scheduledLabel;
+    } else if (now < end) {
+      const projectDay = Math.min(31, Math.floor((now - start) / day) + 1);
+      progressSegments = projectDay;
+      showLiveUpdate = true;
+      footerPrefixMode = "active";
+      projectPhase = "active";
+      calendarPhase = "active";
+      value.textContent = String(projectDay).padStart(2, "0");
+      label.textContent = eventStatus.dataset.active;
+      footerCountValue = value.textContent;
+      footerCountLabel = label.textContent;
+      footerStatusText = `${footerCountValue} ${footerCountLabel}`;
     } else {
-      phaseItem.removeAttribute("aria-current");
+      progressSegments = 31;
+      showLiveUpdate = true;
+      footerPrefixMode = "finished";
+      projectPhase = "finished";
+      calendarPhase = "finished";
+      value.textContent = "31/31";
+      label.textContent = eventStatus.dataset.finished;
+      footerStatusText = label.textContent;
     }
-  }
 
-  const calendarDetails = document.querySelector("[data-calendar-details]");
+    railElement?.style.setProperty(
+      "--status-segment-count",
+      String(visibleSegments),
+    );
+    if (railElement) {
+      railElement.dataset.statusTimeline = statusTimeline;
+    }
 
-  if (calendarDetails) {
-    const calendarReady =
-      calendarDetails.dataset.calendarReady === "true" ||
-      calendarFixture === "confirmed";
-    const calendarSegments = [
-      ...calendarDetails.querySelectorAll("[data-calendar-start]"),
-    ];
-    const projectDate = new Intl.DateTimeFormat("en-CA", {
-      year: "numeric", month: "2-digit", day: "2-digit", timeZone: "Asia/Dubai",
-    }).format(now);
-    const currentSegment =
-      calendarPhase === "active"
-        ? calendarSegments.find(
-            (segment) =>
-              segment.dataset.calendarStart <= projectDate &&
-              segment.dataset.calendarEnd >= projectDate,
-          )
-        : null;
-    const shouldOpenCalendar =
-      calendarFixture === "open" ||
-      calendarPhase === "active" ||
-      calendarPhase === "finished" ||
-      calendarPhase === "near";
+    rail.forEach((segment, index) => {
+      segment.hidden = index >= visibleSegments;
+      segment.classList.toggle("is-elapsed", index < progressSegments);
+      segment.classList.toggle(
+        "is-current",
+        progressSegments > 0 && index === progressSegments - 1,
+      );
+    });
 
-    document.body.dataset.calendarReady = String(calendarReady);
-    calendarDetails.open = shouldOpenCalendar;
+    if (update && showLiveUpdate) {
+      if (eventStatus.dataset.liveVerified === "true") {
+        const locale = eventStatus.dataset.lang === "ru" ? "ru-RU" : "en-US";
+        const distance = new Intl.NumberFormat(locale, {
+          maximumFractionDigits: 2,
+        }).format(Number(eventStatus.dataset.liveDistance));
+        const updatedAt = new Intl.DateTimeFormat(locale, {
+          day: "numeric",
+          month: "short",
+          hour: "2-digit",
+          minute: "2-digit",
+        }).format(new Date(eventStatus.dataset.liveUpdated));
+        const parts = [
+          `${distance}\u00a0${eventStatus.dataset.liveUnit}`,
+          eventStatus.dataset.liveDiscipline,
+          updatedAt,
+          eventStatus.dataset.liveNote,
+        ].filter(Boolean);
 
-    for (const phaseCopy of document.querySelectorAll(
-      "[data-calendar-phase-copy]",
-    )) {
-      const copy = phaseCopy.dataset[calendarPhase];
+        updateText.textContent = `${eventStatus.dataset.latestUpdate}: ${parts.join(" · ")}`;
+        if (
+          updateSource &&
+          eventStatus.dataset.liveSourceLabel &&
+          eventStatus.dataset.liveSourceUrl
+        ) {
+          updateSource.textContent = `${eventStatus.dataset.sourceLabel}: ${eventStatus.dataset.liveSourceLabel}`;
+          updateSource.href = eventStatus.dataset.liveSourceUrl;
+          updateSource.hidden = false;
+        }
+      } else {
+        updateText.textContent = eventStatus.dataset.statusPending;
+        if (updateSource) updateSource.hidden = true;
+      }
+
+      update.hidden = false;
+    }
+
+    const statusText = [value.textContent, label.textContent].filter(Boolean).join("\u00a0");
+    const partnerCountdown = document.querySelector("[data-partner-countdown]");
+
+    if (partnerCountdown) {
+      partnerCountdown.textContent = statusText;
+    }
+
+    for (const menuStatus of document.querySelectorAll("[data-menu-status]")) {
+      const menuValue = menuStatus.querySelector("[data-menu-status-value]");
+      const menuLabel = menuStatus.querySelector("[data-menu-status-label]");
+
+      const compactJourney = menuStatus.closest(".site-nav__journey");
+      const compactCountdown = projectPhase === "before" && !holdRaceStatus && compactJourney;
+      if (menuValue) {
+        menuValue.hidden = holdRaceStatus;
+        menuValue.textContent = compactCountdown
+          ? `${footerCountValue}\u00a0${footerCountLabel}`
+          : value.textContent;
+        syncOpticalStart(menuValue);
+      }
+
+      if (menuLabel) {
+        menuLabel.textContent = compactCountdown
+          ? eventStatus.dataset.lang === "ru" ? "до старта" : "to start"
+          : label.textContent;
+      }
+
+      menuStatus.setAttribute("aria-label", statusText);
+    }
+
+    const headerProgress = Math.max(
+      0,
+      Math.min(12, Math.round((progressSegments / visibleSegments) * 12)),
+    );
+
+    for (const headerRail of document.querySelectorAll(".header-status__rail")) {
+      [...headerRail.children].forEach((segment, index) => {
+        segment.classList.toggle("is-elapsed", index < headerProgress);
+        segment.classList.toggle(
+          "is-current",
+          headerProgress > 0 && index === headerProgress - 1,
+        );
+      });
+    }
+
+    if (footerCountdown && holdRaceStatus) {
+      if (scheduledFooterDate) footerCountdown.replaceChildren(scheduledFooterDate);
+      syncOpticalStart(footerCountdown);
+    } else if (footerCountdown) {
+      footerCountdown.textContent = footerStatusText;
+      syncOpticalStart(footerCountdown);
+
+      const numericTarget = Number.parseInt(footerCountValue, 10);
+
+      if (Number.isFinite(numericTarget) && footerCountLabel) {
+        const countValue = document.createElement("span");
+        const countSizer = document.createElement("span");
+        const countLive = document.createElement("span");
+        const countLabel = document.createElement("span");
+        const countAccessible = document.createElement("span");
+        countValue.dataset.footerCountdownValue = "";
+        countSizer.dataset.footerCountdownSizer = "";
+        countLive.dataset.footerCountdownLive = "";
+        countLabel.dataset.footerCountdownLabel = "";
+        countValue.setAttribute("aria-hidden", "true");
+        countLabel.setAttribute("aria-hidden", "true");
+        countSizer.textContent = footerCountValue;
+        countLive.textContent = footerCountValue;
+        countLabel.textContent = footerCountLabel;
+        countAccessible.className = "sr-only";
+        countAccessible.textContent = footerStatusText;
+        countValue.append(countSizer, countLive);
+        footerCountdown.replaceChildren(countValue, countLabel, countAccessible);
+      }
+    }
+
+    if (footerPrefix) {
+      footerPrefix.textContent = holdRaceStatus ? scheduledFooterPrefix : footerPrefix.dataset[footerPrefixMode];
+    }
+
+    document.body.dataset.projectPhase = projectPhase;
+    document.body.dataset.calendarPhase = calendarPhase;
+    if (phaseFixture) {
+      document.body.dataset.phaseFixture = phaseFixture;
+    }
+    if (calendarFixture) {
+      document.body.dataset.calendarFixture = calendarFixture;
+    }
+
+    for (const phaseCopy of document.querySelectorAll("[data-phase-copy]")) {
+      const copy = phaseCopy.dataset[projectPhase];
 
       if (copy) {
         phaseCopy.textContent = copy;
       }
     }
 
-    for (const segment of calendarSegments) {
-      const today = segment.querySelector("[data-calendar-today]");
-      if (today) today.hidden = segment !== currentSegment;
-      if (segment === currentSegment) {
-        segment.setAttribute("aria-current", "step");
+    for (const phaseItem of document.querySelectorAll(
+      "[data-project-phase-item]",
+    )) {
+      if (phaseItem.dataset.projectPhaseItem === projectPhase) {
+        phaseItem.setAttribute("aria-current", "step");
       } else {
-        segment.removeAttribute("aria-current");
+        phaseItem.removeAttribute("aria-current");
       }
     }
 
-    const calendarCurrent = document.querySelector("[data-calendar-current]");
+    if (calendarDetails) {
+      const calendarReady =
+        calendarDetails.dataset.calendarReady === "true" ||
+        calendarFixture === "confirmed";
+      const calendarSegments = [
+        ...calendarDetails.querySelectorAll("[data-calendar-start]"),
+      ];
+      const projectDate = new Intl.DateTimeFormat("en-CA", {
+        year: "numeric", month: "2-digit", day: "2-digit", timeZone: "Asia/Dubai",
+      }).format(now);
+      const currentSegment =
+        calendarPhase === "active"
+          ? calendarSegments.find(
+              (segment) =>
+                segment.dataset.calendarStart <= projectDate &&
+                segment.dataset.calendarEnd >= projectDate,
+            )
+          : null;
+      const shouldOpenCalendar =
+        calendarFixture === "open" ||
+        calendarPhase === "active" ||
+        calendarPhase === "finished" ||
+        calendarPhase === "near";
 
-    if (calendarCurrent) {
-      calendarCurrent.hidden = !currentSegment;
+      document.body.dataset.calendarReady = String(calendarReady);
+      if (calendarPhase !== previousCalendarPhase) calendarDetails.open = shouldOpenCalendar;
 
-      if (currentSegment) {
-        const currentLink = calendarCurrent.querySelector(
-          "[data-calendar-current-link]",
-        );
-        const currentDate = calendarCurrent.querySelector(
-          "[data-calendar-current-date]",
-        );
-        const currentTitle = calendarCurrent.querySelector(
-          "[data-calendar-current-title]",
-        );
-        const currentValue = calendarCurrent.querySelector(
-          "[data-calendar-current-value]",
-        );
+      for (const phaseCopy of document.querySelectorAll(
+        "[data-calendar-phase-copy]",
+      )) {
+        const copy = phaseCopy.dataset[calendarPhase];
 
-        if (currentLink) currentLink.href = `#${currentSegment.id}`;
-        if (currentDate) {
-          currentDate.textContent = currentSegment.dataset.calendarKind === "base"
-            ? new Intl.DateTimeFormat(eventStatus.dataset.lang === "ru" ? "ru-RU" : "en-GB", {
-              day: "numeric", month: "long", timeZone: "Asia/Dubai",
-            }).format(now).replace(/ /g, "\u00a0")
-            : currentSegment.dataset.calendarDate || "";
+        if (copy) {
+          phaseCopy.textContent = copy;
         }
-        if (currentTitle) {
-          currentTitle.textContent = currentSegment.dataset.calendarKind === "base"
-            ? currentSegment.dataset.calendarDayLabel
-            : currentSegment.dataset.calendarLabel || "";
+      }
+
+      for (const segment of calendarSegments) {
+        const today = segment.querySelector("[data-calendar-today]");
+        if (today) today.hidden = segment !== currentSegment;
+        if (segment === currentSegment) {
+          segment.setAttribute("aria-current", "step");
+        } else {
+          segment.removeAttribute("aria-current");
         }
-        if (currentValue) {
-          currentValue.textContent = currentSegment.dataset.calendarValue || "";
+      }
+
+      const calendarCurrent = document.querySelector("[data-calendar-current]");
+
+      if (calendarCurrent) {
+        calendarCurrent.hidden = !currentSegment;
+
+        if (currentSegment) {
+          const currentLink = calendarCurrent.querySelector(
+            "[data-calendar-current-link]",
+          );
+          const currentDate = calendarCurrent.querySelector(
+            "[data-calendar-current-date]",
+          );
+          const currentTitle = calendarCurrent.querySelector(
+            "[data-calendar-current-title]",
+          );
+          const currentValue = calendarCurrent.querySelector(
+            "[data-calendar-current-value]",
+          );
+
+          if (currentLink) currentLink.href = `#${currentSegment.id}`;
+          if (currentDate) {
+            currentDate.textContent = currentSegment.dataset.calendarKind === "base"
+              ? new Intl.DateTimeFormat(eventStatus.dataset.lang === "ru" ? "ru-RU" : "en-GB", {
+                day: "numeric", month: "long", timeZone: "Asia/Dubai",
+              }).format(now).replace(/ /g, "\u00a0")
+              : currentSegment.dataset.calendarDate || "";
+          }
+          if (currentTitle) {
+            currentTitle.textContent = currentSegment.dataset.calendarKind === "base"
+              ? currentSegment.dataset.calendarDayLabel
+              : currentSegment.dataset.calendarLabel || "";
+          }
+          if (currentValue) {
+            currentValue.textContent = currentSegment.dataset.calendarValue || "";
+          }
         }
       }
     }
 
+    syncOpticalStart(value);
+
+    if (!showCoverage && now < startNoticeAt) {
+      const nextChange = now < start ? start : startNoticeAt;
+      const delay = Math.min(2_147_483_647, Math.max(0, nextChange - Date.now()));
+      window.setTimeout(syncEventStatus, delay);
+    }
+  }
+
+  syncEventStatus();
+
+  if (calendarDetails) {
     const revealCalendarTarget = () => {
       const targetId = window.location.hash.slice(1);
       const target = targetId ? document.getElementById(targetId) : null;
@@ -953,8 +982,6 @@ if (eventStatus) {
     window.addEventListener("hashchange", revealCalendarTarget);
     revealCalendarTarget();
   }
-
-  syncOpticalStart(value);
 }
 
 for (const analyticsTarget of document.querySelectorAll(

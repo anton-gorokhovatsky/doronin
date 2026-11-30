@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { scrollReadingPosition } from './diary-widget-checks.mjs';
 
-export async function checkDiaryTouch(browser, origin) {
+export async function checkDiaryTouch(browser, origin, fixedTime) {
   const context = await browser.newContext({ isMobile: true, hasTouch: true,
     viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
   const errors = [];
@@ -11,9 +11,14 @@ export async function checkDiaryTouch(browser, origin) {
   });
   const readingPosition = async page => page.locator('.ride-film__notes')
     .evaluate(el => scrollY + el.getBoundingClientRect().top - innerHeight * 0.68);
-  try {
+  const openPage = async () => {
     const page = await context.newPage();
+    await page.clock.setFixedTime(fixedTime);
     page.on('pageerror', error => errors.push(error.message));
+    return page;
+  };
+  try {
+    const page = await openPage();
     await page.goto(origin, { waitUntil: 'load' });
     await page.evaluate(() => document.fonts.ready);
     const card = page.locator('.return-calendar');
@@ -39,15 +44,13 @@ export async function checkDiaryTouch(browser, origin) {
     await page.reload();
     await scrollReadingPosition(page, await readingPosition(page));
     assert(await card.isHidden(), 'A touch dismissal survives reload');
-    const freshPage = await context.newPage();
-    freshPage.on('pageerror', error => errors.push(error.message));
+    const freshPage = await openPage();
     await freshPage.goto(origin, { waitUntil: 'load' });
     await scrollReadingPosition(freshPage, await readingPosition(freshPage));
     await freshPage.locator('.return-calendar').waitFor({ state: 'visible' });
     await freshPage.close();
     // Optional storage must never prevent the close action from working.
-    const blocked = await context.newPage();
-    blocked.on('pageerror', error => errors.push(error.message));
+    const blocked = await openPage();
     await blocked.addInitScript(() => {
       Storage.prototype.getItem = () => { throw new Error('Storage blocked'); };
       Storage.prototype.setItem = () => { throw new Error('Storage blocked'); };
