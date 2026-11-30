@@ -230,28 +230,29 @@ export async function checkDiaryWidget(page) {
       const element = document.querySelector(reading.selector);
       if (!element) return false;
       const bounds = element.getBoundingClientRect();
-      if (bounds.width > 0 && bounds.height > 0 && bounds.top >= 0 && bounds.top < innerHeight) {
+      if (bounds.width > 0 && bounds.height > 0 && bounds.bottom > 0 && bounds.top < innerHeight) {
+        reading.outOfViewSamples = 0;
         return ++reading.visibleSamples >= 3;
       }
       reading.visibleSamples = 0;
-      if (!reading.scrolled) {
-        reading.scrolled = true;
+      if (++reading.outOfViewSamples >= 3) {
+        // A late history restore can move the target out of the viewport again.
+        reading.outOfViewSamples = 0;
         element.scrollIntoView({ block: 'center', behavior: 'instant' });
       }
       return false;
-    }, { selector, visibleSamples: 0, scrolled: false }, { polling: 'raf', timeout: 5000 });
+    }, { selector, visibleSamples: 0, outOfViewSamples: 2 }, { polling: 'raf', timeout: 5000 });
     await visible.dispose();
   };
   const openReadingArea = async () => {
     await showReadingTarget('#diary-title');
     await widget.waitFor({ state: 'visible' });
   };
-  await openReadingArea();
+  await positionInReading((await bounds('#diary')).top);
   assert.equal(await widget.locator('[data-calendar-link]').getAttribute('href'), latest.href);
   assert.equal(await widget.locator('[data-calendar-date]').getAttribute('datetime'), latest.date);
   await widget.locator('[data-calendar-link]').click();
   await page.waitForFunction(id => document.activeElement?.id === id, latest.href.slice(1));
-  await openReadingArea();
   await reload();
   await openReadingArea();
   assert(await page.locator('[data-return-update]').isHidden());
