@@ -258,8 +258,8 @@ export async function checkDiaryWidget(page) {
   assert(await page.locator('[data-return-update]').isHidden());
 
   await widget.locator('a').focus();
-  const tabKey = page.context().browser().browserType().name() === 'webkit' ? 'Alt+Tab' : 'Tab';
-  await page.keyboard.press(tabKey);
+  const isWebKit = page.context().browser().browserType().name() === 'webkit';
+  await page.keyboard.press(isWebKit ? 'Alt+Tab' : 'Tab');
   assert(await close.evaluate(el => document.activeElement === el),
     'The close button follows the diary link in sequential keyboard navigation');
   await close.evaluate(element => {
@@ -274,7 +274,11 @@ export async function checkDiaryWidget(page) {
     'Keyboard dismissal returns focus to the reading content');
   const scrollBeforeClose = await close.evaluate(element => element.scrollBeforeDismissal);
   assert(Number.isFinite(scrollBeforeClose), 'Enter activated the close button');
-  assert.equal(await page.evaluate(() => scrollY), scrollBeforeClose, 'Dismissal never jumps the reading position');
+  const scrollAfterClose = await page.evaluate(() => scrollY);
+  // WebKit can report either adjacent CSS pixel while an anchored layout settles.
+  const allowedShift = isWebKit ? 1 : 0;
+  assert(Math.abs(scrollAfterClose - scrollBeforeClose) <= allowedShift,
+    `Dismissal keeps the reading position: ${scrollBeforeClose}px to ${scrollAfterClose}px`);
   await scrollTo(notes.top);
   assert(await widget.isHidden(), 'Scrolling never restores a dismissed card');
   await reload();
