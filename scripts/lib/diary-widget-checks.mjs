@@ -225,17 +225,34 @@ export async function checkDiaryWidget(page) {
       .filter(item => item.kind === 'diary').at(-1));
   // Use rendered reading targets around navigation, when the browser can restore
   // the fragment and recompute the document coordinates in a different order.
-  const diaryHeading = page.locator('#diary-title');
+  const showReadingTarget = async selector => {
+    const visible = await page.waitForFunction(reading => {
+      const element = document.querySelector(reading.selector);
+      if (!element) return false;
+      const bounds = element.getBoundingClientRect();
+      if (bounds.width > 0 && bounds.height > 0 && bounds.bottom > 0 && bounds.top < innerHeight) {
+        reading.outOfViewSamples = 0;
+        return ++reading.visibleSamples >= 3;
+      }
+      reading.visibleSamples = 0;
+      if (++reading.outOfViewSamples >= 3) {
+        // A late history restore can move the target out of the viewport again.
+        reading.outOfViewSamples = 0;
+        element.scrollIntoView({ block: 'center', behavior: 'instant' });
+      }
+      return false;
+    }, { selector, visibleSamples: 0, outOfViewSamples: 2 }, { polling: 'raf', timeout: 5000 });
+    await visible.dispose();
+  };
   const openReadingArea = async () => {
-    await diaryHeading.scrollIntoViewIfNeeded({ timeout: 5000 });
+    await showReadingTarget('#diary-title');
     await widget.waitFor({ state: 'visible' });
   };
-  await openReadingArea();
+  await positionInReading((await bounds('#diary')).top);
   assert.equal(await widget.locator('[data-calendar-link]').getAttribute('href'), latest.href);
   assert.equal(await widget.locator('[data-calendar-date]').getAttribute('datetime'), latest.date);
   await widget.locator('[data-calendar-link]').click();
   await page.waitForFunction(id => document.activeElement?.id === id, latest.href.slice(1));
-  await openReadingArea();
   await reload();
   await openReadingArea();
   assert(await page.locator('[data-return-update]').isHidden());
@@ -261,8 +278,7 @@ export async function checkDiaryWidget(page) {
   await scrollTo(notes.top);
   assert(await widget.isHidden(), 'Scrolling never restores a dismissed card');
   await reload();
-  await page.locator('.ride-film__context p').scrollIntoViewIfNeeded({ timeout: 5000 });
-  await waitForVisibilityUpdate();
+  await showReadingTarget('.ride-film__context p');
   assert(await widget.isHidden(), 'A dismissed card stays hidden after reload in this tab');
   // Restore the test fixture for the caller's hover and footer checks.
   await page.evaluate(() => sessionStorage.removeItem('11111-diary-widget-dismissed'));

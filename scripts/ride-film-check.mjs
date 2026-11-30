@@ -46,7 +46,12 @@ try {
         assert(await video.evaluate(v=>v.paused && v.muted && !v.getAttribute('src')),'No video or sound starts on arrival');
         await play.focus();await play.press('Space');
         await page.waitForFunction(()=>!document.querySelector('[data-film-video]').paused && document.querySelector('[data-film-video]').currentTime>.2);
-        assert.notEqual(await page.locator('[data-film-total]').innerText(),'00:00','Elapsed counter advances with the actual film');
+        // The media clock can advance before the next painted timer update.
+        const elapsed = await page.waitForFunction(() => {
+          const timer = document.querySelector('[data-film-total]').textContent.trim();
+          return /^\d{2}:\d{2}$/u.test(timer) && timer !== '00:00' && timer !== '38:36';
+        }, undefined, { timeout: 5000 });
+        await elapsed.dispose();
         assert.equal(await page.locator('[data-film-duration-label]').innerText(),lang==='ru'?'С начала заезда · ч:мин':'Elapsed time · hr:min');
         await play.press('Space');
         const paused=await video.evaluate(v=>v.currentTime);
