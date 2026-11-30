@@ -1,3 +1,5 @@
+import { DUBAI } from './solar-clock.js';
+
 const KEY = '11111-seen-updates-v1';
 export function unseenUpdates(items, saved) {
   if (saved?.version !== 1 || !Array.isArray(saved.ids) || saved.ids.some(id => typeof id !== 'string')) return [];
@@ -10,9 +12,10 @@ function initUpdates() {
   if (!data || !notice) return;
   const items = JSON.parse(data.textContent);
   const lang = document.documentElement.lang;
-  // The latest entry is useful on every visit, including after it has been read.
+  const projectStart = Date.parse(`${document.documentElement.dataset.projectStart}T00:00:00Z`);
+  const preparationWidgetEnd = projectStart - (24 + DUBAI.offset) * 3_600_000;
   const latest = items.filter(item => item.kind === 'diary').at(-1);
-  const calendar = latest ? initCalendar(notice, latest, lang) : null;
+  const calendar = latest && Date.now() < preparationWidgetEnd ? initCalendar(notice, latest, lang) : null;
   let saved;
   try { saved = JSON.parse(localStorage.getItem(KEY)); } catch { return; }
   const save = ids => {

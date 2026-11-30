@@ -5,12 +5,32 @@ import { startSiteServer } from './lib/site-server.mjs';
 import { checkDiaryWidget } from './lib/diary-widget-checks.mjs';
 import { checkFooterLinks } from './lib/footer-link-checks.mjs';
 import { checkDiaryTouch } from './lib/diary-widget-touch.mjs';
+import { openPage } from './lib/accessibility-helpers.mjs';
 
 const server = await startSiteServer(process.argv[2] || 'site');
 const browser = await chromium.launch();
+const beforeCutoff = new Date('2026-11-29T23:59:59+04:00');
 const output = 'artifacts/gate/automated/diary-widget';
 await mkdir(output, { recursive: true });
 try {
+  for (const [locale, width] of [['ru', 1440], ['en', 390]]) {
+    const { page, context } = await openPage(browser, server.origin, {
+      date: '2026-11-30T00:00:00+04:00',
+      viewport: { width, height: 900 },
+      path: locale === 'ru' ? '/' : '/en/',
+      menuOpen: true,
+    });
+    try {
+      await page.locator('.nav-shell .site-nav__link[href="#diary"]').click();
+      await page.waitForURL(url => url.hash === '#diary', { timeout: 5000 });
+      await page.locator('#diary-title').waitFor({ state: 'visible' });
+      assert.equal(await page.locator('.return-calendar').count(), 0,
+        'The floating diary widget is absent from November 30 in Dubai');
+      console.log(`PASS diary navigation after widget cutoff: ${locale} ${width}px`);
+    } finally {
+      await context.close();
+    }
+  }
   for (const { locale, width, enlarged } of [
     { locale: 'ru', width: 1440 }, { locale: 'en', width: 1440 },
     { locale: 'ru', width: 390 }, { locale: 'en', width: 390 },
@@ -18,6 +38,7 @@ try {
   ]) {
     const page = await browser.newPage({ viewport: { width, height: 900 }, reducedMotion: 'reduce' });
     page.setDefaultTimeout(5000);
+    await page.clock.setFixedTime(beforeCutoff);
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.route('**/*', route => {
@@ -71,9 +92,9 @@ try {
     console.log(`PASS diary widget: ${locale} ${width}px${enlarged ? ' 200% text' : ''}, steady scrolling, footer, direct link, close, reload, hover and keyboard`);
     await page.close();
   }
-  await checkDiaryTouch(browser, server.origin);
+  await checkDiaryTouch(browser, server.origin, beforeCutoff);
   const safari = await webkit.launch();
-  try { await checkDiaryTouch(safari, server.origin); }
+  try { await checkDiaryTouch(safari, server.origin, beforeCutoff); }
   finally { await safari.close(); }
 } finally {
   await browser.close();
