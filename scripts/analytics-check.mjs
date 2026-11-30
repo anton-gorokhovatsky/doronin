@@ -8,9 +8,9 @@ const publicOrigin = 'https://audience.test';
 const requests = [];
 async function visit(path = '/', { automated = false, local = false, off = false } = {}) {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
-  // Block newly issued requests while the page's intercepted requests finish at teardown.
-  await context.route('**/*', route => route.abort());
   const page = await context.newPage();
+  const pendingResponses = new Set();
+  let closing = false;
   page.setDefaultTimeout(5000);
   await page.addInitScript(({ automated, off }) => {
     if (!automated) Object.defineProperty(navigator, 'webdriver', { get: () => false });
@@ -19,6 +19,7 @@ async function visit(path = '/', { automated = false, local = false, off = false
     window.ym = (...args) => window.__analyticsCalls.push(args);
   }, { automated, off });
   await page.route('**/*', async route => {
+    if (closing) return route.abort();
     const url = new URL(route.request().url());
     if (url.hostname === 'mc.yandex.ru') {
       requests.push(url.href);
@@ -26,8 +27,14 @@ async function visit(path = '/', { automated = false, local = false, off = false
     }
     if (/\.(?:mp4|webm|m4a)$/.test(url.pathname)) return route.abort();
     if (url.origin === publicOrigin) {
-      const response = await route.fetch({ url: server.origin + url.pathname + url.search });
-      return route.fulfill({ response });
+      const completion = route.fetch({ url: server.origin + url.pathname + url.search })
+        .then(response => route.fulfill({ response }));
+      pendingResponses.add(completion);
+      try {
+        return await completion;
+      } finally {
+        pendingResponses.delete(completion);
+      }
     }
     return url.origin === server.origin ? route.continue() : route.abort();
   });
@@ -36,7 +43,9 @@ async function visit(path = '/', { automated = false, local = false, off = false
   return {
     page,
     async close() {
-      await page.unrouteAll({ behavior: 'wait' });
+      // Retain interception while existing fixture responses finish.
+      closing = true;
+      await Promise.all(pendingResponses);
       await context.close();
     },
   };
