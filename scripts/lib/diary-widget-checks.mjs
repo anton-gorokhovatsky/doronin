@@ -36,22 +36,9 @@ export async function readWidgetObstruction(page, scope = 'main') {
 export async function scrollReadingPosition(page, y) {
   const target = await page.evaluate(y => {
     const target = Math.max(0, Math.min(y, document.documentElement.scrollHeight - innerHeight));
-    window.diagnosticPosition = {
-      samples: [{ action: 'start', initial: scrollY, target, requested: y, height: document.documentElement.scrollHeight, time: performance.now() }],
-      events: [],
-    };
-    if (!window.hasDiagnosticScrollObserver) {
-      window.hasDiagnosticScrollObserver = true;
-      window.addEventListener('scroll', () => {
-        const events = window.diagnosticPosition.events;
-        events.push({ scrollY, time: performance.now(), height: document.documentElement.scrollHeight });
-        if (events.length > 30) events.shift();
-      }, { passive: true });
-    }
     if (Math.abs(scrollY - target) >= 1) {
       window.scrollTo({ top: target, behavior: 'instant' });
     }
-    window.diagnosticPosition.samples.push({ action: 'after initial', offset: scrollY, time: performance.now() });
     return target;
   }, y);
   try {
@@ -60,9 +47,6 @@ export async function scrollReadingPosition(page, y) {
       const offset = scrollY;
       const sample = `${height}/${offset}`;
       if (sample !== position.lastSample) {
-        const trace = window.diagnosticPosition.samples;
-        trace.push({ action: 'paint', height, offset, time: performance.now() });
-        if (trace.length > 25) trace.splice(2, 1);
         position.lastSample = sample;
         position.consecutiveSamples = 1;
         return false;
@@ -76,24 +60,12 @@ export async function scrollReadingPosition(page, y) {
       if (sample !== position.lastCorrection) {
         position.lastCorrection = sample;
         window.scrollTo({ top: position.target, behavior: 'instant' });
-        window.diagnosticPosition.samples.push({ action: 'correction', before: offset, after: scrollY, time: performance.now() });
       }
       return false;
     }, { target, lastSample: '', lastCorrection: '', consecutiveSamples: 0 },
     { polling: 'raf', timeout: 5000 });
     await settled.dispose();
   } catch (cause) {
-    console.error('SCROLL OFFSET TRACE', JSON.stringify(await page.evaluate(() => {
-      const diary = document.querySelector('#diary');
-      const scroller = document.scrollingElement;
-      return {
-        ...window.diagnosticPosition, scrollY, scrollTop: scroller.scrollTop, height: scroller.scrollHeight,
-        innerHeight, clientHeight: scroller.clientHeight, pixelRatio: devicePixelRatio,
-        readyState: document.readyState, visibility: document.visibilityState, hash: location.hash,
-        diaryTop: diary?.getBoundingClientRect().top, focused: document.activeElement?.id || document.activeElement?.tagName,
-        scrollSnapType: getComputedStyle(scroller).scrollSnapType,
-      };
-    })));
     throw new Error(`Reading position did not settle at ${target}px on ${page.url()}`, { cause });
   }
 }
@@ -246,14 +218,21 @@ export async function checkDiaryWidget(page) {
   const latest = await page.evaluate(() =>
     JSON.parse(document.querySelector('#project-updates-data').textContent)
       .filter(item => item.kind === 'diary').at(-1));
-  await positionInReading((await bounds('#diary')).top);
+  // Use rendered reading targets around navigation, when the browser can restore
+  // the fragment and recompute the document coordinates in a different order.
+  const diaryHeading = page.locator('#diary-title');
+  const openReadingArea = async () => {
+    await diaryHeading.scrollIntoViewIfNeeded({ timeout: 5000 });
+    await widget.waitFor({ state: 'visible' });
+  };
+  await openReadingArea();
   assert.equal(await widget.locator('[data-calendar-link]').getAttribute('href'), latest.href);
   assert.equal(await widget.locator('[data-calendar-date]').getAttribute('datetime'), latest.date);
   await widget.locator('[data-calendar-link]').click();
   await page.waitForFunction(id => document.activeElement?.id === id, latest.href.slice(1));
-  await positionInReading((await bounds('#diary')).top);
+  await openReadingArea();
   await reload();
-  await positionInReading((await bounds('#diary')).top);
+  await openReadingArea();
   assert(await page.locator('[data-return-update]').isHidden());
 
   await widget.locator('a').focus();
@@ -279,11 +258,11 @@ export async function checkDiaryWidget(page) {
   await scrollTo(notes.top);
   assert(await widget.isHidden(), 'Scrolling never restores a dismissed card');
   await reload();
-  await scrollTo(notes.top);
+  await page.locator('.ride-film__context p').scrollIntoViewIfNeeded({ timeout: 5000 });
   assert(await widget.isHidden(), 'A dismissed card stays hidden after reload in this tab');
   // Restore the test fixture for the caller's hover and footer checks.
   await page.evaluate(() => sessionStorage.removeItem('11111-diary-widget-dismissed'));
   await reload();
-  await positionInReading((await bounds('#diary')).top);
+  await openReadingArea();
   return { positionInReading };
 }

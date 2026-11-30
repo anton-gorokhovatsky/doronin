@@ -1,4 +1,4 @@
-name: WebKit offset diagnostic
+name: WebKit reading navigation check
 
 on:
   workflow_dispatch:
@@ -39,8 +39,9 @@ jobs:
         run: node scripts/update-dust.mjs
         continue-on-error: true
 
-      - name: Measure WebKit offset before and after reload
+      - name: Exercise the full reading route in WebKit on Ubuntu
         run: |
           pnpm build:site
           CHECK_ENGINES=webkit timeout 160s node scripts/journey-browser-check.mjs site
-          CHECK_ENGINES=webkit REPEAT_WEBKIT_ROUTE=1 timeout 220s node scripts/journey-browser-check.mjs site
+          timeout 120s node scripts/diary-widget-check.mjs site
+          timeout 120s node scripts/screenshot-gate.mjs site
