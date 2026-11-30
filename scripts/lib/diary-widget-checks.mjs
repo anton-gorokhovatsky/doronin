@@ -43,13 +43,27 @@ export async function scrollReadingPosition(page, y) {
   }, y);
   try {
     const settled = await page.waitForFunction(position => {
-      if (Math.abs(scrollY - position.target) >= 1) {
-        position.consecutiveSamples = 0;
+      const height = document.documentElement.scrollHeight;
+      const offset = scrollY;
+      const sample = `${height}/${offset}`;
+      if (sample !== position.lastSample) {
+        position.lastSample = sample;
+        position.consecutiveSamples = 1;
         return false;
       }
       // The confirmation is two animation frames after the first matching sample.
-      return ++position.consecutiveSamples >= 3;
-    }, { target, consecutiveSamples: 0 }, { polling: 'raf', timeout: 5000 });
+      if (++position.consecutiveSamples < 3) return false;
+      if (Math.abs(offset - position.target) < 1) return true;
+
+      // Lazy layout and native anchor restoration can displace a previous request.
+      // Retry once for each settled layout/offset during the same deadline.
+      if (sample !== position.lastCorrection) {
+        position.lastCorrection = sample;
+        window.scrollTo({ top: position.target, behavior: 'instant' });
+      }
+      return false;
+    }, { target, lastSample: '', lastCorrection: '', consecutiveSamples: 0 },
+    { polling: 'raf', timeout: 5000 });
     await settled.dispose();
   } catch (cause) {
     throw new Error(`Reading position did not settle at ${target}px on ${page.url()}`, { cause });
