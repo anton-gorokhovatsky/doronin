@@ -36,22 +36,64 @@ export async function readWidgetObstruction(page, scope = 'main') {
 export async function scrollReadingPosition(page, y) {
   const target = await page.evaluate(y => {
     const target = Math.max(0, Math.min(y, document.documentElement.scrollHeight - innerHeight));
+    window.diagnosticPosition = {
+      samples: [{ action: 'start', initial: scrollY, target, requested: y, height: document.documentElement.scrollHeight, time: performance.now() }],
+      events: [],
+    };
+    if (!window.hasDiagnosticScrollObserver) {
+      window.hasDiagnosticScrollObserver = true;
+      window.addEventListener('scroll', () => {
+        const events = window.diagnosticPosition.events;
+        events.push({ scrollY, time: performance.now(), height: document.documentElement.scrollHeight });
+        if (events.length > 30) events.shift();
+      }, { passive: true });
+    }
     if (Math.abs(scrollY - target) >= 1) {
       window.scrollTo({ top: target, behavior: 'instant' });
     }
+    window.diagnosticPosition.samples.push({ action: 'after initial', offset: scrollY, time: performance.now() });
     return target;
   }, y);
   try {
     const settled = await page.waitForFunction(position => {
-      if (Math.abs(scrollY - position.target) >= 1) {
-        position.consecutiveSamples = 0;
+      const height = document.documentElement.scrollHeight;
+      const offset = scrollY;
+      const sample = `${height}/${offset}`;
+      if (sample !== position.lastSample) {
+        const trace = window.diagnosticPosition.samples;
+        trace.push({ action: 'paint', height, offset, time: performance.now() });
+        if (trace.length > 25) trace.splice(2, 1);
+        position.lastSample = sample;
+        position.consecutiveSamples = 1;
         return false;
       }
       // The confirmation is two animation frames after the first matching sample.
-      return ++position.consecutiveSamples >= 3;
-    }, { target, consecutiveSamples: 0 }, { polling: 'raf', timeout: 5000 });
+      if (++position.consecutiveSamples < 3) return false;
+      if (Math.abs(offset - position.target) < 1) return true;
+
+      // Lazy layout and native anchor restoration can displace a previous request.
+      // Retry once for each settled layout/offset during the same deadline.
+      if (sample !== position.lastCorrection) {
+        position.lastCorrection = sample;
+        window.scrollTo({ top: position.target, behavior: 'instant' });
+        window.diagnosticPosition.samples.push({ action: 'correction', before: offset, after: scrollY, time: performance.now() });
+      }
+      return false;
+    }, { target, lastSample: '', lastCorrection: '', consecutiveSamples: 0 },
+    { polling: 'raf', timeout: 5000 });
     await settled.dispose();
   } catch (cause) {
+    console.error('SCROLL OFFSET TRACE', JSON.stringify(await page.evaluate(() => {
+      const diary = document.querySelector('#diary');
+      const scroller = document.scrollingElement;
+      return {
+        ...window.diagnosticPosition, scrollY, scrollTop: scroller.scrollTop, height: scroller.scrollHeight,
+        innerHeight, clientHeight: scroller.clientHeight, pixelRatio: devicePixelRatio,
+        readyState: document.readyState, visibility: document.visibilityState, hash: location.hash,
+        diaryTop: diary?.getBoundingClientRect().top, focused: document.activeElement?.id || document.activeElement?.tagName,
+        scrollSnapType: getComputedStyle(scroller).scrollSnapType,
+      };
+    }))));
     throw new Error(`Reading position did not settle at ${target}px on ${page.url()}`, { cause });
   }
 }

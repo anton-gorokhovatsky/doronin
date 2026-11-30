@@ -1,4 +1,4 @@
-name: Diary and screenshots diagnostic
+name: WebKit offset diagnostic
 
 on:
   workflow_dispatch:
@@ -13,7 +13,7 @@ concurrency:
 jobs:
   journey-diagnostic:
     runs-on: ubuntu-latest
-    timeout-minutes: 6
+    timeout-minutes: 8
     steps:
       - name: Checkout
         uses: actions/checkout@v6
@@ -39,8 +39,8 @@ jobs:
         run: node scripts/update-dust.mjs
         continue-on-error: true
 
-      - name: Run diary and screenshots on Ubuntu
+      - name: Measure WebKit offset before and after reload
         run: |
           pnpm build:site
-          timeout 120s node scripts/diary-widget-check.mjs site
-          timeout 120s node scripts/screenshot-gate.mjs site
+          CHECK_ENGINES=webkit timeout 160s node scripts/journey-browser-check.mjs site
+          CHECK_ENGINES=webkit REPEAT_WEBKIT_ROUTE=1 timeout 220s node scripts/journey-browser-check.mjs site

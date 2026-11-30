@@ -8,6 +8,8 @@ const publicOrigin = 'https://audience.test';
 const requests = [];
 async function visit(path = '/', { automated = false, local = false, off = false } = {}) {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
+  // Block newly issued requests while the page's intercepted requests finish at teardown.
+  await context.route('**/*', route => route.abort());
   const page = await context.newPage();
   page.setDefaultTimeout(5000);
   await page.addInitScript(({ automated, off }) => {
@@ -31,7 +33,13 @@ async function visit(path = '/', { automated = false, local = false, off = false
   });
   await page.goto((local ? server.origin : publicOrigin) + path, { waitUntil: 'load' });
   await page.evaluate(() => document.fonts.ready);
-  return { page, context };
+  return {
+    page,
+    async close() {
+      await page.unrouteAll({ behavior: 'wait' });
+      await context.close();
+    },
+  };
 }
 async function choose(page, preference) {
   if (!await page.locator('.nav-shell').evaluate(el => el.open)) await page.locator('.menu-toggle').click();
@@ -50,7 +58,7 @@ try {
       .map(query => ['fixture ' + query, '/?' + query, {}]),
   ]) {
     const requestCount = requests.length;
-    const { page, context } = await visit(path, options);
+    const { page, close } = await visit(path, options);
     await page.locator('.menu-toggle').click();
     await page.locator('.nav-shell [data-theme-option="dark"]').click();
     await choose(page, 'off');
@@ -58,12 +66,12 @@ try {
     assert.deepEqual(await calls(page), [], name + ': no initialization or goals');
     assert.equal(await page.locator('[data-analytics-loader]').count(), 0);
     assert.equal(requests.length, requestCount, name + ': no analytics network request');
-    await context.close();
+    await close();
     console.log('PASS analytics: ' + name);
   }
 
   for (const locale of ['', 'en/']) {
-    const { page, context } = await visit('/' + locale + '?release=verification&utm_source=check');
+    const { page, close } = await visit('/' + locale + '?release=verification&utm_source=check');
     const init = (await calls(page)).filter(([, command]) => command === 'init');
     assert.equal(init.length, 1, 'A normal audience visit initializes once');
     assert.equal(await page.locator('[data-analytics-loader]').count(), 1);
@@ -100,15 +108,15 @@ try {
     await choose(page, 'on');
     assert.equal((await calls(page)).filter(([, command]) => command === 'init').length, 2);
     assert.equal(await page.locator('[data-analytics-loader]').count(), 1, 'Re-enabling does not duplicate the loader');
-    await context.close();
+    await close();
     console.log('PASS analytics: ' + (locale || 'ru/') + ' audience goals and preferences');
   }
-  const { page, context } = await visit('/', { off: true });
+  const { page, close } = await visit('/', { off: true });
   assert.deepEqual(await calls(page), []);
   assert.equal(await page.locator('[data-analytics-loader]').count(), 0);
   await choose(page, 'on');
   assert.equal((await calls(page)).filter(([, command]) => command === 'init').length, 1);
-  await context.close();
+  await close();
   console.log('PASS analytics: saved opt-out and explicit opt-in');
 } finally {
   await browser.close();
