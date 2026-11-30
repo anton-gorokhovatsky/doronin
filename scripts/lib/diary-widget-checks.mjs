@@ -93,7 +93,7 @@ export async function scrollReadingPosition(page, y) {
         diaryTop: diary?.getBoundingClientRect().top, focused: document.activeElement?.id || document.activeElement?.tagName,
         scrollSnapType: getComputedStyle(scroller).scrollSnapType,
       };
-    }))));
+    })));
     throw new Error(`Reading position did not settle at ${target}px on ${page.url()}`, { cause });
   }
 }
