@@ -262,6 +262,19 @@ export async function checkDiaryWidget(page) {
   await page.keyboard.press(isWebKit ? 'Alt+Tab' : 'Tab');
   assert(await close.evaluate(el => document.activeElement === el),
     'The close button follows the diary link in sequential keyboard navigation');
+  // Let the reloaded reading layout settle before measuring the dismissal itself.
+  const readingSettled = await page.waitForFunction(sample => {
+    const { top, bottom } = document.querySelector('#diary-title').getBoundingClientRect();
+    const height = document.documentElement.scrollHeight;
+    const now = performance.now();
+    const inView = bottom > 0 && top < innerHeight;
+    if (!inView || height !== sample.height || Math.abs(top - sample.top) > 1 || document.fonts.status !== 'loaded') {
+      Object.assign(sample, { height, top, settledSince: now });
+      return false;
+    }
+    return now - sample.settledSince >= 500;
+  }, { height: 0, top: 0, settledSince: 0 }, { polling: 'raf', timeout: 5000 });
+  await readingSettled.dispose();
   await close.evaluate(element => {
     element.addEventListener('click', () => {
       const title = document.querySelector('#diary-title').getBoundingClientRect();
