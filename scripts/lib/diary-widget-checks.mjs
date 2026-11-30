@@ -75,6 +75,11 @@ export async function checkDiaryWidget(page) {
   const widget = page.locator('.return-calendar');
   const close = widget.locator('[data-calendar-close]');
   const scrollTo = y => scrollReadingPosition(page, y);
+  const waitForVisibilityUpdate = async () => {
+    const painted = await page.waitForFunction(state => ++state.samples >= 3,
+      { samples: 0 }, { polling: 'raf', timeout: 5000 });
+    await painted.dispose();
+  };
   const bounds = selector => page.locator(selector).evaluate(el => {
     const box = el.getBoundingClientRect();
     return { top: box.top + scrollY, bottom: box.bottom + scrollY };
@@ -218,14 +223,21 @@ export async function checkDiaryWidget(page) {
   const latest = await page.evaluate(() =>
     JSON.parse(document.querySelector('#project-updates-data').textContent)
       .filter(item => item.kind === 'diary').at(-1));
-  await positionInReading((await bounds('#diary')).top);
+  // Use rendered reading targets around navigation, when the browser can restore
+  // the fragment and recompute the document coordinates in a different order.
+  const diaryHeading = page.locator('#diary-title');
+  const openReadingArea = async () => {
+    await diaryHeading.scrollIntoViewIfNeeded({ timeout: 5000 });
+    await widget.waitFor({ state: 'visible' });
+  };
+  await openReadingArea();
   assert.equal(await widget.locator('[data-calendar-link]').getAttribute('href'), latest.href);
   assert.equal(await widget.locator('[data-calendar-date]').getAttribute('datetime'), latest.date);
   await widget.locator('[data-calendar-link]').click();
   await page.waitForFunction(id => document.activeElement?.id === id, latest.href.slice(1));
-  await positionInReading((await bounds('#diary')).top);
+  await openReadingArea();
   await reload();
-  await positionInReading((await bounds('#diary')).top);
+  await openReadingArea();
   assert(await page.locator('[data-return-update]').isHidden());
 
   await widget.locator('a').focus();
@@ -240,9 +252,7 @@ export async function checkDiaryWidget(page) {
   });
   await page.keyboard.press('Enter');
   await widget.waitFor({ state: 'hidden' });
-  await page.evaluate(() => new Promise(resolve => {
-    requestAnimationFrame(() => requestAnimationFrame(resolve));
-  }));
+  await waitForVisibilityUpdate();
   assert.equal(await page.evaluate(() => document.activeElement.tagName), 'MAIN',
     'Keyboard dismissal returns focus to the reading content');
   const scrollBeforeClose = await close.evaluate(element => element.scrollBeforeDismissal);
@@ -251,11 +261,12 @@ export async function checkDiaryWidget(page) {
   await scrollTo(notes.top);
   assert(await widget.isHidden(), 'Scrolling never restores a dismissed card');
   await reload();
-  await scrollTo(notes.top);
+  await page.locator('.ride-film__context p').scrollIntoViewIfNeeded({ timeout: 5000 });
+  await waitForVisibilityUpdate();
   assert(await widget.isHidden(), 'A dismissed card stays hidden after reload in this tab');
   // Restore the test fixture for the caller's hover and footer checks.
   await page.evaluate(() => sessionStorage.removeItem('11111-diary-widget-dismissed'));
   await reload();
-  await positionInReading((await bounds('#diary')).top);
+  await openReadingArea();
   return { positionInReading };
 }
