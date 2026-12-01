@@ -241,6 +241,7 @@ const locales = {
     distance: {
       eyebrow: "Декабрь 2026 · 31 день",
       title: "Каждый этап длиннее",
+      stravaCta: "Виктор в Strava",
       intro:
         "Между специальными этапами Виктор продолжает базовые дневные заезды. Три самых длинных этапа — отдельные непрерывные заезды без ночного сна и деления на суточные части.",
       totalLabel: "Общая дистанция",
@@ -669,6 +670,7 @@ const locales = {
     distance: {
       eyebrow: "December 2026 · 31 days",
       title: "Each stage is longer",
+      stravaCta: "Victor on Strava",
       intro:
         "Between special stages, Victor continues his daily base rides. The three longest stages are separate continuous rides, without overnight sleep or division into daily legs.",
       totalLabel: "Total distance",
@@ -1332,10 +1334,10 @@ function renderDiaryNote(entry) {
   }).join("");
 }
 
-function renderDiaryFollowLabel(label) {
+function renderExternalLinkLabel(label) {
   const tail = label.match(/\S+\s+\S+$/u)?.[0] || label;
   const lead = label.slice(0, label.length - tail.length);
-  return `<span class="diary-follow__text"><span class="text-link__label">${lead}</span><span class="diary-follow__tail"><span class="text-link__label">${tail}</span>${icons.external}</span></span>`;
+  return `<span><span class="text-link__label">${lead}</span><span class="text-link__tail"><span class="text-link__label">${tail}</span>${icons.external}</span></span>`;
 }
 
 function renderDiaryLinks(entries, l) {
@@ -1585,7 +1587,7 @@ function renderDiaryEntries(entries, l) {
               target="_blank"
               rel="noopener noreferrer"
             >
-              ${renderDiaryFollowLabel(entry.cta)}
+              ${renderExternalLinkLabel(entry.cta)}
               <span class="sr-only">${entry.externalLabel}</span>
             </a>
           </div>
@@ -2333,6 +2335,9 @@ function renderPage(l) {
         <div>
           <h2 id="distance-title">${openingStage ? l.hero.stageAction : l.distance.title}</h2>
           <p>${l.distance.intro}</p>
+          <a class="text-link text-link--dark" href="${shared.viktorStravaHref}" target="_blank" rel="noopener noreferrer">
+            ${renderExternalLinkLabel(l.distance.stravaCta)}
+          </a>
         </div>
       </div>
       <div class="bike-calendar">
@@ -2437,13 +2442,13 @@ function renderPage(l) {
               data-analytics-goal="diary_follow"
               target="_blank"
               rel="noopener noreferrer"
-            >${renderDiaryFollowLabel(l.diary.telegramCta)}</a>
+            >${renderExternalLinkLabel(l.diary.telegramCta)}</a>
             <a
               class="text-link text-link--dark"
               href="${shared.viktorStravaHref}"
               target="_blank"
               rel="noopener noreferrer"
-            >${renderDiaryFollowLabel(l.diary.stravaCta)}</a>
+            >${renderExternalLinkLabel(l.diary.stravaCta)}</a>
           </div>
         </div>
       </div>

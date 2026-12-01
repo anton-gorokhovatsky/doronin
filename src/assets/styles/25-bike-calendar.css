@@ -8,6 +8,11 @@
   display: none;
 }
 
+.distance .section-heading .text-link {
+  margin-block-start: var(--space-stack);
+  text-transform: none;
+}
+
 .bike-calendar {
   --calendar-date-column: clamp(10rem, calc(7rem + 5vw), 15rem);
   display: grid;

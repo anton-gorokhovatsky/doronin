@@ -276,7 +276,7 @@
   opacity: 1;
 }
 
-.diary-follow__tail {
+.text-link__tail {
   display: inline-flex;
   align-items: baseline;
   gap: var(--inline-action-gap);
