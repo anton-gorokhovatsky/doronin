@@ -308,30 +308,15 @@
   white-space: nowrap;
 }
 
-.calendar-program__row[aria-current="step"] {
-  position: relative;
-  isolation: isolate;
-}
-
-.calendar-program__row[aria-current="step"]::before {
-  position: absolute;
-  inset-block: 0;
-  inset-inline: calc(-1 * var(--page-gutter));
-  z-index: -1;
-  background: color-mix(in srgb, var(--text-editorial) 5%, transparent);
-  content: "";
-}
-
 .calendar-program__row[aria-current="step"] .calendar-program__date {
   font-weight: 650;
 }
 
 .calendar-program__today {
-  padding-bottom: 0.2rem;
-  border-bottom: 3px solid var(--acid);
+  color: var(--text-editorial-muted);
   font-size: var(--type-service);
-  font-weight: 750;
-  line-height: 1.35;
+  font-weight: 450;
+  line-height: 1.4;
 }
 
 .calendar-program__total {
@@ -489,11 +474,24 @@
 
 .ride-speed { white-space: nowrap; }
 
-.calendar-program__event .calendar-program__ride-link {
-  justify-self: start;
+@media (min-width: 721px) {
+  :root:not(.text-enlarged) .calendar-program__row:has(> .calendar-program__result) {
+    align-items: first baseline;
+  }
+}
+
+.calendar-program__result-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25em var(--space-stack);
+}
+
+.calendar-program__result-heading .calendar-program__ride-link {
   margin: 0;
   font-size: var(--type-service);
-  font-weight: 600;
+  font-weight: 500;
+  letter-spacing: 0;
   text-transform: none;
 }
 

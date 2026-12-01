@@ -503,7 +503,7 @@ for (const [lang, path] of pages) {
         diary.entries.length &&
       (html.match(/data-diary-story-panel/g) || []).length ===
         diary.entries.length &&
-      (html.match(/class="diary__fact"/g) || []).length === diaryFactCount &&
+      (diaryMarkup.match(/class="diary__fact"/g) || []).length === diaryFactCount &&
       (html.match(/data-project-phase-item="/g) || []).length === 3,
     `${lang}: дневник должен соединять живой путь к старту, все структурированные записи и три состояния проекта`,
   );

@@ -41,10 +41,11 @@ let suppressClickUntil=0;
 let photoOpener;
 
 function pauseVideos(except){for(const video of canvas.querySelectorAll('video'))if(video!==except)video.pause();}
-function arrange({animate=false,instant=false}={}){
+function arrange({animate=false,instant=false,anchorControl}={}){
   if(!canvas.clientWidth)return;
   const controlsFocus=controls.contains(document.activeElement)?document.activeElement:null;
-  const commandTop = published && animate && controlsFocus?.getBoundingClientRect().top;
+  // Keep the command under the pointer even in browsers that do not focus it on click.
+  const commandTop = published && anchorControl?.getBoundingClientRect().top;
   const old=new Map(frames.filter(frame=>!frame.hidden).map(frame=>[frame,{rect:frame.getBoundingClientRect(),slot:frame.dataset.slot}]));
   section.dataset.layoutReady='true';
   frames.forEach(frame=>frame.getAnimations().forEach(animation=>animation.cancel()));
@@ -142,17 +143,17 @@ function arrange({animate=false,instant=false}={}){
   }else if(controls.parentElement!==canvas.parentElement||controls.previousElementSibling!==canvas)canvas.after(controls);
   if(controlsFocus&&document.activeElement!==controlsFocus)controlsFocus.focus({preventScroll:true});
   if (Number.isFinite(commandTop) && commandTop >= 0 && commandTop < innerHeight) {
-    scrollBy({ top: controlsFocus.getBoundingClientRect().top - commandTop, behavior: 'instant' });
+    scrollBy({ top: anchorControl.getBoundingClientRect().top - commandTop, behavior: 'instant' });
   }
   count.innerHTML=`<strong>${String(current+1).padStart(2,'0')}</strong><span> / </span><span>${String(frames.length).padStart(2,'0')}</span>`;
   section.dataset.selected=String(current+1);
   section.dataset.layoutReady='true';
   lastSize=`${canvas.clientWidth}:${innerWidth}:${innerHeight}:${rem}`;
 }
-function select(index,{keyboard=false}={}){
+function select(index,{keyboard=false,anchorControl}={}){
   current=normalized(index);
   pauseVideos();
-  arrange({animate:true,instant:keyboard});
+  arrange({animate:true,instant:keyboard,anchorControl});
   const url=new URL(location);url.searchParams.set('frame',current+1);history.replaceState(history.state,'',url);
   syncLanguageLinks();
 }
@@ -164,8 +165,8 @@ function schedule(){
   });
 }
 
-section.querySelector('[data-lab-prev]').addEventListener('click',event=>select(current-1,{keyboard:event.detail===0}));
-section.querySelector('[data-lab-next]').addEventListener('click',event=>select(current+1,{keyboard:event.detail===0}));
+section.querySelector('[data-lab-prev]').addEventListener('click',event=>select(current-1,{keyboard:event.detail===0,anchorControl:event.currentTarget}));
+section.querySelector('[data-lab-next]').addEventListener('click',event=>select(current+1,{keyboard:event.detail===0,anchorControl:event.currentTarget}));
 canvas.addEventListener('click',event=>{
   if(performance.now()<suppressClickUntil){event.preventDefault();event.stopPropagation();return;}
   const choose=event.target.closest('[data-select]');

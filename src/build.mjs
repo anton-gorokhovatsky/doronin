@@ -237,6 +237,7 @@ const locales = {
       stageAction: "Этапы челленджа",
       stagePeaks: "Пять специальных этапов декабря",
       stageGoalLabel: "Цель этапа",
+      stageStoryLabel: "Фото и история дня",
       activeLabel: "день из 31",
       finishedLabel: "Плановый период проекта завершён",
       latestUpdate: "Последнее подтверждённое обновление",
@@ -668,6 +669,7 @@ const locales = {
       stageAction: "Challenge stages",
       stagePeaks: "Five special stages in December",
       stageGoalLabel: "Stage goal",
+      stageStoryLabel: "Photos and the day’s story",
       activeLabel: "day of 31",
       finishedLabel: "The scheduled project period has ended",
       latestUpdate: "Latest verified update",
@@ -1236,7 +1238,10 @@ function renderCalendarSegments(plan, l) {
       const distance = `<p class="calendar-program__distance"><strong${segment.kind === "special" ? " data-optical-start" : ""}>${value}</strong><span><span class="calendar-program__unit-measure"> ${l.distance.totalUnit}</span>${segment.kind === "base" ? ` ${l.distance.dailyLabel}` : ""}</span></p>`;
       const ru = l.lang === "ru";
       const recordedRide = completed ? `<div class="calendar-program__result">
-        <p class="calendar-program__name">${ru ? "Пройдено" : "Distance ridden"}</p>
+        <div class="calendar-program__result-heading">
+          <p class="calendar-program__name">${ru ? "Пройдено" : "Distance ridden"}</p>
+          <a class="text-link text-link--dark calendar-program__ride-link" href="#race-day-01"><span class="text-link__label">${ru ? "Итоги этапа" : "Stage results"}</span>${icons.up}</a>
+        </div>
         ${distance}
         <p class="calendar-program__ride-stats">
           <span>${firstStageRide.movingTime} ${ru ? "в движении" : "moving"}</span>
@@ -1264,7 +1269,6 @@ function renderCalendarSegments(plan, l) {
             </div>
             <p class="calendar-program__name${segment.kind === "base" || continuous ? " sr-only" : ""}">${label}</p>
             ${continuous ? `<p class="calendar-program__note">${l.distance.continuousLabel}</p>` : ""}
-            ${completed ? `<a class="text-link text-link--dark calendar-program__ride-link" href="#race-day-01"><span class="text-link__label">${ru ? "Итоги этапа" : "Stage results"}</span>${icons.up}</a>` : ""}
           </div>
           ${recordedRide}
           <p class="calendar-program__cumulative" data-plan-cumulative="${cumulativeDistance}"><span>${l.distance.plannedTotalLabel}</span><strong><span>${cumulative}</span><span class="calendar-program__total-unit">\u00a0${l.distance.totalUnit}</span></strong></p>
@@ -2068,7 +2072,7 @@ function renderStageHeroContent(l, stage, dateLabel) {
       `<time datetime="${stage.startDate}">${date}</time>`)
     .replace(/(data-optical-leading="3">)\d+/u, `$1${formatProjectNumber(stage.totalDistanceKm, l.lang)}`)
     .replace(/(<span class="start-hero__planned">)[^<]+/u, `$1${l.hero.stageGoalLabel}`)
-    .replace('href="#race-day-01"', 'href="#race-day-01" data-analytics-goal="diary_explore"')
+    .replace(/href="#race-day-01">[^<]+/u, `href="#race-day-01" data-analytics-goal="diary_explore">${l.hero.stageStoryLabel}`)
     .replace(/<a class="stage-link" href="#distance"\s*>/u,
       '<a class="text-link stage-link" href="#distance" data-analytics-goal="project_explore">')
     .replace(' class="stage-link__label"', "")
@@ -2087,6 +2091,7 @@ function renderRideSpeed(speedKmh, lang) {
   return `<span class="ride-speed">${formatProjectNumber(speedKmh, lang)} ${lang === "ru" ? "км/ч" : "km/h"}</span>`;
 }
 const firstStagePhotos = [
+  [5108, 1080, 1440, "Виктор едет на велосипеде на фоне дубайских высоток", "Victor rides his bike with Dubai’s high-rises behind him"],
   [7064, 960, 1440, "Виктор в белом шлеме стоит рядом с велосипедом", "Victor in a white helmet stands beside his bike"],
   [7060, 960, 1440, "Виктор в белой майке 11 111 на фоне высоток", "Victor in a white 11 111 jersey with high-rises behind him"],
   [7057, 960, 1440, "Виктор держит спортивное питание", "Victor holding ride nutrition"],
@@ -2105,20 +2110,28 @@ function renderFirstStageEpisode(l) {
   const bpm = ru ? "уд/мин" : "bpm";
   const average = renderRideSpeed(averageSpeedKmh, l.lang);
   const weather = ru ? "Переменная облачность · +22 °C" : "Partly cloudy · 22 °C";
-  const stats = [
-    [ru ? "Полное время" : "Elapsed time", "9:39:49"],
-    [ru ? "Набор высоты" : "Elevation gain", `${elevationGainM} ${ru ? "м" : "m"}`],
-    [ru ? "Максимальная скорость" : "Max speed", `${number(55.7)} ${kmh}`],
-    [ru ? "Пульс, средний / максимальный" : "Heart rate, avg / max", `148 / 184 ${bpm}`],
-    [ru ? "Средняя мощность, оценка Strava" : "Estimated average power", `247 ${ru ? "Вт" : "W"}`],
-    [ru ? "Механическая работа" : "Energy output", `8007 ${ru ? "кДж" : "kJ"}`],
-    [ru ? "Калории" : "Calories", `4956 ${ru ? "ккал" : "kcal"}`],
-    [ru ? "Относительное усилие" : "Relative effort", "526"],
-    [ru ? "Влажность" : "Humidity", "72%"],
-    [ru ? "Восточный ветер" : "East wind", `${number(9.4)} ${kmh}`],
-    [ru ? "Ощущается как" : "Feels like", ru ? "+22 °C" : "22 °C"],
-    [ru ? "Велосипед" : "Bike", "Canyon"],
-    [ru ? "Велокомпьютер" : "Bike computer", "Garmin Edge 130"],
+  const keyStats = [
+    ["9:39:49", ru ? "Полное время" : "Elapsed time"],
+    [`${elevationGainM} ${ru ? "м" : "m"}`, ru ? "Набор высоты" : "Elevation gain"],
+    [`${number(55.7)} ${kmh}`, ru ? "Максимальная скорость" : "Max speed"],
+  ];
+  const detailGroups = [
+    [ru ? "Нагрузка" : "Effort", [
+      [ru ? "Пульс, средний / пик" : "Heart rate, avg / peak", `148 / 184 ${bpm}`],
+      [ru ? "Средняя мощность (оценка)" : "Estimated average power", `247 ${ru ? "Вт" : "W"}`],
+      [ru ? "Механическая работа" : "Energy output", `8007 ${ru ? "кДж" : "kJ"}`],
+      [ru ? "Калории" : "Calories", `4956 ${ru ? "ккал" : "kcal"}`],
+      [ru ? "Относительное усилие" : "Relative effort", "526"],
+    ]],
+    [ru ? "Погода" : "Weather", [
+      [ru ? "Влажность" : "Humidity", "72%"],
+      [ru ? "Восточный ветер" : "East wind", renderRideSpeed(9.4, l.lang)],
+      [ru ? "Ощущается как" : "Feels like", ru ? "+22 °C" : "22 °C"],
+    ]],
+    [ru ? "Снаряжение" : "Gear", [
+      [ru ? "Велосипед" : "Bike", "Canyon"],
+      [ru ? "Велокомпьютер" : "Bike computer", "Garmin Edge 130"],
+    ]],
   ];
   const summary = `<div class="lab-current" aria-label="${result.note[l.lang]}">
     <p class="stage-episode__distance"><strong data-optical-start>${number(result.distanceKm)}</strong> ${l.distance.totalUnit}</p>
@@ -2126,11 +2139,17 @@ function renderFirstStageEpisode(l) {
     <p class="stage-episode__stats">${weather}</p>
   </div>`;
   const details = `<div class="stage-episode__references">
-    <a class="text-link text-link--dark stage-episode__source" href="${result.source.url}" target="_blank" rel="noopener noreferrer">${renderExternalLinkLabel(result.source.label[l.lang])}</a>
     <details class="stage-episode__details">
-      <summary>${ru ? "Показатели заезда и погода" : "Ride stats and weather"}</summary>
-      <dl>${stats.map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join("")}</dl>
+      <summary><span>${ru ? "Показатели и погода" : "Ride stats and weather"}</span>${icons.disclosure}</summary>
+      <div class="stage-episode__figures">${renderMetrics(keyStats, "diary__fact")}</div>
+      <div class="stage-episode__detail-groups">
+        ${detailGroups.map(([title, stats]) => `<section>
+          <h3>${title}</h3>
+          <dl>${stats.map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join("")}</dl>
+        </section>`).join("")}
+      </div>
     </details>
+    <a class="text-link text-link--dark stage-episode__source" href="${result.source.url}" target="_blank" rel="noopener noreferrer">${renderExternalLinkLabel(ru ? "Данные из Strava" : "Data from Strava")}</a>
   </div>`;
   const date = projectPlan.period.startDate;
   return renderCurrentDaySection({
