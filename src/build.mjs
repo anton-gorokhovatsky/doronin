@@ -1,3 +1,4 @@
+import { renderCurrentDaySection } from "../prototypes/five-days/current-day.mjs";
 import { renderRideFilm } from './ride-film.mjs';
 import { createHash } from "node:crypto";
 import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
@@ -17,6 +18,14 @@ if (!allowedOutputRoots.has(outputRoot)) {
 }
 const assetSource = resolve("src/assets");
 const assetOutput = resolve(outputRoot, "assets");
+const currentDayAssets = "five-days";
+const currentDayAssetRoot = resolve("public-previews/december/assets", currentDayAssets);
+const currentDayAssetFiles = ["current-day.js", "current-day-layout.js"];
+const currentDayCss = await readFile(resolve(currentDayAssetRoot, "current-day.css"), "utf8");
+const currentDayAssetsVersion = createHash("sha256")
+  .update((await Promise.all(currentDayAssetFiles.map(file => readFile(resolve(currentDayAssetRoot, file), "utf8")))).join("\n"))
+  .digest("hex")
+  .slice(0, 10);
 const morphiconsEntry = fileURLToPath(import.meta.resolve("morphicons/dom"));
 const morphiconsDist = dirname(morphiconsEntry);
 const morphiconsPackage = JSON.parse(
@@ -53,7 +62,7 @@ const styleBundle = (
   await Promise.all(
     styleModuleNames.map((file) => readFile(resolve(styleModulesRoot, file), "utf8")),
   )
-).join("");
+).join("") + "\n" + currentDayCss;
 const projectHistory = JSON.parse(
   await readFile(resolve("src/project-status.json"), "utf8"),
 );
@@ -1216,12 +1225,25 @@ function renderCalendarSegments(plan, l) {
   return plan.segments
     .map((segment, index) => {
       cumulativeDistance += segment.totalDistanceKm;
-      const value = formatProjectNumber(segment.kind === "base" ? segment.dailyDistanceKm : segment.totalDistanceKm, l.lang);
+      const completed = index === 0 && shared.raceHomepageMode === "coverage" ? firstStageRide.result : null;
+      const value = formatProjectNumber(completed?.distanceKm ?? (segment.kind === "base" ? segment.dailyDistanceKm : segment.totalDistanceKm), l.lang);
       const cumulative = formatProjectNumber(cumulativeDistance, l.lang);
       const label = segment.kind === "special" ? l.distance.specialLabel : l.distance.baseLabel;
       const continuous = segment.kind === "special" && segment.calendarDays > 1;
       const calendarDate = formatCalendarRange(segment, l.lang);
       const calendarValue = `${value}\u00a0${l.distance.totalUnit}${segment.kind === "base" ? ` ${l.distance.dailyLabel}` : ""}`;
+
+      const distance = `<p class="calendar-program__distance"><strong${segment.kind === "special" ? " data-optical-start" : ""}>${value}</strong><span><span class="calendar-program__unit-measure"> ${l.distance.totalUnit}</span>${segment.kind === "base" ? ` ${l.distance.dailyLabel}` : ""}</span></p>`;
+      const ru = l.lang === "ru";
+      const recordedRide = completed ? `<div class="calendar-program__result">
+        <p class="calendar-program__name">${ru ? "Пройдено" : "Distance ridden"}</p>
+        ${distance}
+        <p class="calendar-program__ride-stats">
+          <span>${firstStageRide.movingTime} ${ru ? "в движении" : "moving"}</span>
+          <span>${renderRideSpeed(firstStageRide.averageSpeedKmh, l.lang)} ${ru ? "в среднем" : "average"}</span>
+          <span>${ru ? "Набор высоты" : "Elevation gain"} ${firstStageRide.elevationGainM} ${ru ? "м" : "m"}</span>
+        </p>
+      </div>` : distance;
 
       return `
         <article
@@ -1242,8 +1264,9 @@ function renderCalendarSegments(plan, l) {
             </div>
             <p class="calendar-program__name${segment.kind === "base" || continuous ? " sr-only" : ""}">${label}</p>
             ${continuous ? `<p class="calendar-program__note">${l.distance.continuousLabel}</p>` : ""}
+            ${completed ? `<a class="text-link text-link--dark calendar-program__ride-link" href="#race-day-01"><span class="text-link__label">${ru ? "Итоги этапа" : "Stage results"}</span>${icons.up}</a>` : ""}
           </div>
-          <p class="calendar-program__distance"><strong${segment.kind === "special" ? " data-optical-start" : ""}>${value}</strong><span><span class="calendar-program__unit-measure"> ${l.distance.totalUnit}</span>${segment.kind === "base" ? ` ${l.distance.dailyLabel}` : ""}</span></p>
+          ${recordedRide}
           <p class="calendar-program__cumulative" data-plan-cumulative="${cumulativeDistance}"><span>${l.distance.plannedTotalLabel}</span><strong><span>${cumulative}</span><span class="calendar-program__total-unit">\u00a0${l.distance.totalUnit}</span></strong></p>
         </article>`;
     })
@@ -1394,7 +1417,8 @@ function renderDiaryIndex(l) {
   </details>`;
 }
 
-function renderDiaryGallery(entry, entryIndex, l, galleryLabel = l.diary.mediaGalleryLabel) {
+function renderDiaryGallery(entry, entryIndex, l) {
+  const galleryLabel = l.diary.mediaGalleryLabel;
   const hasMultipleMedia = entry.media.length > 1;
   const activeMediaIndex = entry.featuredMedia;
   const activeMedia = entry.media[activeMediaIndex];
@@ -2029,8 +2053,8 @@ const savedFirstStage = Object.fromEntries(await Promise.all(
     }
     return [lang, {
       opening: saved.slice(start, end),
-      story: saved.slice(storyStart, storyEnd + '</div></div>'.length)
-        .replace('<h2 ', '<h2 data-author-copy ')
+      storyTitle: saved.slice(storyStart, storyEnd).match(/<h2 id="life-story-title">([^<]+)<\/h2>/u)?.[1],
+      storyBody: saved.slice(storyStart, storyEnd).match(/<div class="stage-story__body">(.*)/su)?.[1]
         .replaceAll('<p>', '<p data-author-copy>'),
     }];
   }),
@@ -2052,7 +2076,16 @@ function renderStageHeroContent(l, stage, dateLabel) {
     .replace("stage-link__tail", "text-link__tail");
 }
 
-const firstStageRideUrl = "https://www.strava.com/activities/21187063000";
+const firstStageRide = {
+  result: projectHistory.entries.find(entry => entry.source.url === "https://www.strava.com/activities/21187063000"),
+  movingTime: "9:00:42",
+  averageSpeedKmh: 37.3,
+  elevationGainM: 500,
+};
+
+function renderRideSpeed(speedKmh, lang) {
+  return `<span class="ride-speed">${formatProjectNumber(speedKmh, lang)} ${lang === "ru" ? "км/ч" : "km/h"}</span>`;
+}
 const firstStagePhotos = [
   [7064, 960, 1440, "Виктор в белом шлеме стоит рядом с велосипедом", "Victor in a white helmet stands beside his bike"],
   [7060, 960, 1440, "Виктор в белой майке 11 111 на фоне высоток", "Victor in a white 11 111 jersey with high-rises behind him"],
@@ -2062,43 +2095,53 @@ const firstStagePhotos = [
 
 function renderFirstStageEpisode(l) {
   const ru = l.lang === "ru";
-  const photo = ru ? "Фото" : "Photo";
-  const galleryLabel = ru ? "Кадры первого этапа" : "Photos from the first stage";
-  const result = projectHistory.entries.find(entry => entry.source.url === firstStageRideUrl);
+  const { result, movingTime, averageSpeedKmh, elevationGainM } = firstStageRide;
   if (!result) throw new Error("Missing first-stage Strava result.");
-  const gallery = {
-    date: projectPlan.period.startDate,
-    featuredMedia: 0,
-    mediaKind: "mixed",
-    mediaAspect: "2 / 3",
-    media: firstStagePhotos.map(([id, width, height, altRu, altEn], index) => ({
-      src: `${firstStageAssets}/ride-${id}.jpg`,
-      kind: "image",
-      alt: ru ? altRu : altEn,
-      width,
-      height,
-      kindLabel: photo,
-      statusLabel: photo,
-      tabLabel: `${photo} ${index + 1}`,
+  const { storyTitle, storyBody } = savedFirstStage[l.lang];
+  if (!storyTitle || !storyBody) throw new Error(`Missing first-stage story for ${l.lang}.`);
+
+  const number = value => formatProjectNumber(value, l.lang);
+  const kmh = ru ? "км/ч" : "km/h";
+  const bpm = ru ? "уд/мин" : "bpm";
+  const average = renderRideSpeed(averageSpeedKmh, l.lang);
+  const weather = ru ? "Переменная облачность · +22 °C" : "Partly cloudy · 22 °C";
+  const stats = [
+    [ru ? "Полное время" : "Elapsed time", "9:39:49"],
+    [ru ? "Набор высоты" : "Elevation gain", `${elevationGainM} ${ru ? "м" : "m"}`],
+    [ru ? "Максимальная скорость" : "Max speed", `${number(55.7)} ${kmh}`],
+    [ru ? "Пульс, средний / максимальный" : "Heart rate, avg / max", `148 / 184 ${bpm}`],
+    [ru ? "Средняя мощность, оценка Strava" : "Estimated average power", `247 ${ru ? "Вт" : "W"}`],
+    [ru ? "Механическая работа" : "Energy output", `8007 ${ru ? "кДж" : "kJ"}`],
+    [ru ? "Калории" : "Calories", `4956 ${ru ? "ккал" : "kcal"}`],
+    [ru ? "Относительное усилие" : "Relative effort", "526"],
+    [ru ? "Влажность" : "Humidity", "72%"],
+    [ru ? "Восточный ветер" : "East wind", `${number(9.4)} ${kmh}`],
+    [ru ? "Ощущается как" : "Feels like", ru ? "+22 °C" : "22 °C"],
+    [ru ? "Велосипед" : "Bike", "Canyon"],
+    [ru ? "Велокомпьютер" : "Bike computer", "Garmin Edge 130"],
+  ];
+  const summary = `<div class="lab-current" aria-label="${result.note[l.lang]}">
+    <p class="stage-episode__distance"><strong data-optical-start>${number(result.distanceKm)}</strong> ${l.distance.totalUnit}</p>
+    <p class="stage-episode__stats">${ru ? `${movingTime} в движении · ${average} в среднем` : `${movingTime} moving time · ${average} average`}</p>
+    <p class="stage-episode__stats">${weather}</p>
+  </div>`;
+  const details = `<div class="stage-episode__references">
+    <a class="text-link text-link--dark stage-episode__source" href="${result.source.url}" target="_blank" rel="noopener noreferrer">${renderExternalLinkLabel(result.source.label[l.lang])}</a>
+    <details class="stage-episode__details">
+      <summary>${ru ? "Показатели заезда и погода" : "Ride stats and weather"}</summary>
+      <dl>${stats.map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join("")}</dl>
+    </details>
+  </div>`;
+  const date = projectPlan.period.startDate;
+  return renderCurrentDaySection({
+    lang: l.lang, day: "01", date, dateLabel: formatCalendarDate(date, l.lang),
+    status: result.note[l.lang], mediaLabel: ru ? "Кадры первого этапа" : "Photos from the first stage",
+    items: firstStagePhotos.map(([id, width, height, altRu, altEn]) => ({
+      kind: "image", file: `ride-${id}.jpg`, width, height, ru: altRu, en: altEn,
     })),
-  };
-  return `
-    <section class="section section--light stage-episode" id="race-day-01" aria-labelledby="life-story-title">
-      <div class="stage-episode__media">
-        <h2 class="stage-episode__photos-title">${galleryLabel}</h2>
-        ${renderDiaryGallery(gallery, 1, l, galleryLabel)}
-      </div>
-      <div class="stage-episode__narrative">
-        <div class="stage-episode__result">
-          <p class="stage-episode__eyebrow"><time datetime="${projectPlan.period.startDate}">${formatCalendarDate(projectPlan.period.startDate, l.lang)}</time> · ${ru ? "Первый этап завершён" : "First stage complete"}</p>
-          <p class="stage-episode__distance"><strong data-optical-start>${formatProjectNumber(result.distanceKm, l.lang)}</strong> ${l.distance.totalUnit}</p>
-          <p class="stage-episode__stats">${ru ? "9:00:42 в движении · 37,3 км/ч в среднем" : "9:00:42 moving time · 37.3 km/h average"}</p>
-          <a class="text-link text-link--dark stage-episode__source" href="${result.source.url}" target="_blank" rel="noopener noreferrer">${renderExternalLinkLabel(result.source.label[l.lang])}</a>
-        </div>
-        <p class="stage-episode__eyebrow">${ru ? "Из жизни Виктора" : "From Victor’s life"}</p>
-        ${savedFirstStage[l.lang].story}
-      </div>
-    </section>`;
+    mediaRoot: `${l.assetBase}assets/${firstStageAssets}/`,
+    summary, details, storyTitle, storyBody, source: result.source.url, published: true,
+  });
 }
 
 function renderBirthdayGreeting(l, diaryHref = "#diary") {
@@ -2179,7 +2222,7 @@ function renderPage(l) {
       };
 
   return typographHtml(`<!doctype html>
-<html lang="${l.lang}" data-project-start="${projectPlan.period.startDate}">
+<html lang="${l.lang}" data-project-start="${projectPlan.period.startDate}"${openingStage ? " data-dubai-live" : ""}>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -2220,6 +2263,7 @@ function renderPage(l) {
   >
   <script src="${l.assetBase}assets/theme-init.js?v=${assetVersion}"></script>
   <link rel="stylesheet" href="${l.assetBase}assets/styles.css?v=${assetVersion}">
+  ${openingStage ? `<script type="module" src="${l.assetBase}assets/${currentDayAssets}/current-day.js?v=${currentDayAssetsVersion}"></script>` : ""}
   <script src="${l.assetBase}assets/hero-media.js?v=${assetVersion}" defer></script>
   <script src="${l.assetBase}assets/app.js?v=${assetVersion}" defer></script>
   <script src="${l.assetBase}assets/dubai-light.js?v=${assetVersion}" type="module"></script>
@@ -2721,7 +2765,7 @@ function renderPage(l) {
       </div>
     </div>
 
-    ${renderDubaiLight(l)}
+    ${renderDubaiLight(l, Boolean(openingStage))}
 
     <div class="site-footer__wordmark" aria-hidden="true">
       <img src="${l.assetBase}assets/logo.svg" alt="" width="512" height="231">
@@ -2788,7 +2832,7 @@ function renderDistanceHistory(l) {
   </aside>`;
 }
 
-function renderDubaiLight(l) {
+function renderDubaiLight(l, live) {
   const w = l.lang === "ru" ? {
     title: "День в Дубае", time: "Время в Дубае", mode: "Режим света",
     preview: "День старта", current: "Сейчас",
@@ -2800,10 +2844,10 @@ function renderDubaiLight(l) {
       <div class="dubai-light__intro">
         <h3 id="dubai-light-title">${w.title}</h3>
         <p id="dubai-hint"><span data-dubai-hint></span></p>
-        <div class="dubai-light__modes" role="group" aria-label="${w.mode}">
+        ${live ? "" : `<div class="dubai-light__modes" role="group" aria-label="${w.mode}">
           <button type="button" data-dubai-mode="current" aria-pressed="true">${w.current}</button>
           <button type="button" data-dubai-mode="preview" aria-pressed="false">${w.preview}</button>
-        </div>
+        </div>`}
       </div>
       <div class="dubai-light__controls">
         <p class="dubai-light__mode" id="dubai-mode-label"><span data-dubai-mode-label></span></p>
@@ -2951,6 +2995,11 @@ await cp(assetSource, assetOutput, {
     );
   },
 });
+if (shared.raceHomepageMode === "coverage") {
+  const destination = resolve(assetOutput, currentDayAssets);
+  await mkdir(destination, { recursive: true });
+  await Promise.all(currentDayAssetFiles.map(file => cp(resolve(currentDayAssetRoot, file), resolve(destination, file))));
+}
 await writeFile(resolve(assetOutput, "styles.css"), styleBundle, "utf8");
 // The head bootstrap and the runtime import the same solar equations. Inline
 // only this dependency into a classic script so the first paint has the right contrast.

@@ -6,6 +6,7 @@ const params=new URLSearchParams(location.search);
 const section=document.querySelector('[data-current-day]');
 section.dataset.labVariant=variant.id;
 function syncLanguageLinks(){
+  if(section.hasAttribute('data-published-stage'))return;
   for(const link of document.querySelectorAll('a[data-language-switch]')){
     const target=new URL(link.href);
     for(const key of ['frame','release','theme','text','codexQa']){
@@ -21,13 +22,16 @@ const canvas=section.querySelector('.lab-canvas');
 const controls=section.querySelector('.lab-controls');
 const currentText=section.querySelector('.lab-current');
 const frames=[...canvas.querySelectorAll('.lab-frame')];
+const published = section.hasAttribute('data-published-stage');
+const fullSequenceRatios = frames.map(frame => Number(frame.dataset.ratio));
 const count=section.querySelector('.lab-count');
 const dialog=section.querySelector('.lab-viewer');
 const fullImage=dialog.querySelector('img');
 const close=dialog.querySelector('[data-lab-close]');
 const reduced=()=>matchMedia('(prefers-reduced-motion:reduce)').matches||document.documentElement.dataset.reduceMotion==='true';
 const normalized=index=>(index%frames.length+frames.length)%frames.length;
-let current=normalized((Number(params.get('frame'))||1)-1);
+const requestedFrame = Number(params.get('frame'));
+let current = Number.isInteger(requestedFrame) && requestedFrame > 0 ? normalized(requestedFrame - 1) : 0;
 let layoutSpec;
 let visualOrder=[];
 let lastSize='';
@@ -40,6 +44,7 @@ function pauseVideos(except){for(const video of canvas.querySelectorAll('video')
 function arrange({animate=false,instant=false}={}){
   if(!canvas.clientWidth)return;
   const controlsFocus=controls.contains(document.activeElement)?document.activeElement:null;
+  const commandTop = published && animate && controlsFocus?.getBoundingClientRect().top;
   const old=new Map(frames.filter(frame=>!frame.hidden).map(frame=>[frame,{rect:frame.getBoundingClientRect(),slot:frame.dataset.slot}]));
   section.dataset.layoutReady='true';
   frames.forEach(frame=>frame.getAnimations().forEach(animation=>animation.cancel()));
@@ -68,30 +73,30 @@ function arrange({animate=false,instant=false}={}){
   const menuBottom=document.querySelector('.menu-toggle')?.getBoundingClientRect().bottom||0;
   const controlsGap=parseFloat(getComputedStyle(controls).marginBlockStart)||0;
   const availableHeight=Math.max(220,innerHeight-sectionInset-menuBottom-2*gap-controlsHeight-controlsGap);
-  const layoutInput={width:canvas.clientWidth,viewportWidth:innerWidth,viewportHeight:innerHeight,ratios:visualOrder.map(frame=>Number(frame.dataset.ratio)),gap,rem,controlsHeight,currentTextHeight:0,availableHeight};
+  const layoutInput={width:canvas.clientWidth,viewportWidth:innerWidth,viewportHeight:innerHeight,ratios:visualOrder.map(frame=>Number(frame.dataset.ratio)),fullSequenceRatios,gap,rem,controlsHeight,currentTextHeight:0,availableHeight};
   layoutSpec=variant.layout(layoutInput);
   if(variant.id==='queue'&&layoutSpec.currentText){
     // The source width changes with its native format. Measure the actual
     // copy at the available width before giving the lower pair its positions.
-    for(let pass=0;pass<3;pass++){
+    for(let pass=0;pass<3 && layoutSpec.currentText;pass++){
       currentText.style.left=`${layoutSpec.currentText.x}px`;
       currentText.style.width=`${layoutSpec.currentText.measureWidth}px`;
       layoutInput.currentTextHeight=currentText.getBoundingClientRect().height;
       layoutSpec=variant.layout(layoutInput);
     }
-    currentText.style.left=`${layoutSpec.currentText.x}px`;
-    currentText.style.width=`${layoutSpec.currentText.width}px`;
   }
   section.dataset.queueCompact=String(variant.id==='queue'&&!layoutSpec.currentText);
   // If the narrowest native source needs two rows, retain those rows for
   // the whole sequence. A wider 3:4 selection must not collapse the panel
   // and move the keyboard command or the document below it.
-  controls.style.setProperty('--gallery-controls-width',`${layoutSpec.height*Math.min(...layoutInput.ratios)}px`);
+  const minimumWidth = layoutSpec.height * Math.min(...fullSequenceRatios);
+  controls.style.setProperty('--gallery-controls-width', `${minimumWidth}px`);
   const commandWidth=controls.querySelector('.lab-arrows').getBoundingClientRect().width;
   const controlsPairGap=parseFloat(getComputedStyle(controls).columnGap)||0;
   const controlsNeeded=count.getBoundingClientRect().width+commandWidth+controlsPairGap;
-  section.dataset.controlsStacked=String(controlsNeeded>layoutSpec.height*Math.min(...layoutInput.ratios));
-  controls.style.width=`${layoutSpec.controls.width}px`;
+  section.dataset.controlsStacked=String(published ? controlsNeeded > canvas.clientWidth : controlsNeeded > minimumWidth);
+  const controlWidth = published ? Math.min(canvas.clientWidth, Math.max(controlsNeeded + 1, rem * 12)) : layoutSpec.controls.width;
+  controls.style.width = `${controlWidth}px`;
   const measuredControlsHeight=Math.max(44,controls.getBoundingClientRect().height);
   if(Math.abs(measuredControlsHeight-layoutInput.controlsHeight)>.5)layoutSpec=variant.layout({...layoutInput,controlsHeight:measuredControlsHeight,availableHeight:availableHeight-(measuredControlsHeight-controlsHeight)});
   if(layoutSpec.currentText){
@@ -125,7 +130,7 @@ function arrange({animate=false,instant=false}={}){
       }
     }
   }
-  controls.style.width=`${layoutSpec.controls.width}px`;
+  controls.style.width = `${published ? controlWidth : layoutSpec.controls.width}px`;
   const floatingControls=Number.isFinite(layoutSpec.controls.y);
   controls.style.position=floatingControls?'absolute':'';
   controls.style.top=floatingControls?`${layoutSpec.controls.y}px`:'';
@@ -136,6 +141,9 @@ function arrange({animate=false,instant=false}={}){
     if(controls.parentElement!==canvas||controls.nextElementSibling!==(visualOrder[1]||null))canvas.insertBefore(controls,visualOrder[1]||null);
   }else if(controls.parentElement!==canvas.parentElement||controls.previousElementSibling!==canvas)canvas.after(controls);
   if(controlsFocus&&document.activeElement!==controlsFocus)controlsFocus.focus({preventScroll:true});
+  if (Number.isFinite(commandTop) && commandTop >= 0 && commandTop < innerHeight) {
+    scrollBy({ top: controlsFocus.getBoundingClientRect().top - commandTop, behavior: 'instant' });
+  }
   count.innerHTML=`<strong>${String(current+1).padStart(2,'0')}</strong><span> / </span><span>${String(frames.length).padStart(2,'0')}</span>`;
   section.dataset.selected=String(current+1);
   section.dataset.layoutReady='true';
@@ -145,7 +153,7 @@ function select(index,{keyboard=false}={}){
   current=normalized(index);
   pauseVideos();
   arrange({animate:true,instant:keyboard});
-  const url=new URL(location);url.searchParams.set('frame',current+1);history.replaceState(null,'',url);
+  const url=new URL(location);url.searchParams.set('frame',current+1);history.replaceState(history.state,'',url);
   syncLanguageLinks();
 }
 function schedule(){

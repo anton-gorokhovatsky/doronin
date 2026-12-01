@@ -131,3 +131,53 @@
 .lab-episode[data-controls-stacked="true"] .lab-controls { display:grid; grid-template-columns:minmax(0,1fr); align-content:start; }
 .lab-episode[data-controls-stacked="true"] .lab-count { justify-self:start; }
 .lab-episode[data-controls-stacked="true"] .lab-arrows { justify-self:end; }
+
+.lab-episode[data-published-stage] {
+  /* The link lands at the start of this section, below the hero profile. */
+  scroll-margin-block-start: calc(-1 * var(--page-scroll-inset));
+  padding-block-end: var(--space-stack);
+}
+.lab-episode[data-published-stage] ~ #distance { padding-block-start: var(--space-group); }
+.lab-episode[data-published-stage] .lab-day__date span {
+  color: var(--text-editorial-muted);
+  font: 400 var(--type-service)/1.5 var(--body);
+}
+.lab-episode[data-published-stage] .lab-current { container-type: inline-size; }
+.lab-episode[data-published-stage]:not([data-layout-ready]) .lab-current {
+  display: block;
+  position: static;
+  margin-block-end: var(--space-stack);
+}
+.stage-episode__distance {
+  margin: 0 0 var(--space-pair);
+  font-weight: 650;
+  white-space: nowrap;
+}
+.stage-episode__distance strong {
+  display: inline-block;
+  font: 700 min(var(--type-number-proof), 14cqi)/1.1 var(--display);
+}
+.stage-episode__stats {
+  margin: 0 0 var(--space-pair);
+  color: var(--text-editorial-muted);
+  font: 400 var(--type-service)/1.45 var(--body);
+}
+.stage-episode__references { margin-block-start: var(--space-stack); }
+.lab-episode .stage-episode__source { margin: 0; text-transform: none; }
+.stage-episode__details {
+  margin-block-start: var(--space-pair);
+  font: 400 var(--type-service)/1.5 var(--body);
+}
+.stage-episode__details > summary { cursor: pointer; font-weight: 600; }
+.stage-episode__details > summary:focus-visible { outline-offset: .25rem; }
+.stage-episode__details dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: var(--space-pair) var(--space-stack);
+  margin: var(--space-stack) 0 0;
+}
+.stage-episode__details dd { margin: 0; font-weight: 600; }
+.stage-episode__details dt { color: var(--text-editorial-muted); }
+@media (max-width: 760px) {
+  .lab-episode[data-published-stage] { padding-block-start: var(--page-scroll-inset); }
+}

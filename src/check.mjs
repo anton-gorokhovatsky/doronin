@@ -411,7 +411,7 @@ for (const [lang, path] of pages) {
       (!stageHomepage || (
         heroMarkup.includes('assets/december-day-01/hero.mp4') &&
         heroMarkup.includes('assets/december-day-01/hero-mobile.mp4') &&
-        html.slice(html.indexOf(heroMarkup) + heroMarkup.length).trimStart().startsWith('<section class="section section--light stage-episode" id="race-day-01"') &&
+        html.slice(html.indexOf(heroMarkup) + heroMarkup.length).trimStart().startsWith('<section data-current-day class="section section--light lab-episode" id="race-day-01"') &&
         html.indexOf('id="race-day-01"') < distanceIndex &&
         html.includes('id="life-story-01"')
       )),
@@ -727,7 +727,7 @@ const referencedAssetNames = new Set([
 for (const assetName of referencedAssetNames) {
   if (!assetName.endsWith(".js")) continue;
   const source = await readFile(resolve(outputRoot, "assets", assetName), "utf8");
-  for (const [, dependency] of source.matchAll(/from ["'](\.\/[^"'?]+\.js)(?:\?[^"']*)?["']/gu)) {
+  for (const [, dependency] of source.matchAll(/(?:from |new URL\()["'](\.\/[^"'?]+\.js)(?:\?[^"']*)?["']/gu)) {
     referencedAssetNames.add(posix.join(posix.dirname(assetName), dependency));
   }
   if (/^vendor\/morphicons-[\d.]+\/dom\.js$/u.test(assetName)) {
@@ -770,7 +770,7 @@ const sourceStyleBundle = (
       readFile(resolve("src/assets/styles", file), "utf8"),
     ),
   )
-).join("");
+).join("") + "\n" + await readFile(resolve("public-previews/december/assets/five-days/current-day.css"), "utf8");
 const themeInitSource = await readFile(resolve("src/assets/theme-init.js"), "utf8");
 const [logoSvg, faviconAdaptive, faviconLight, faviconDark] = await Promise.all(
   ["logo.svg", "favicon-adaptive.svg", "favicon-light.svg", "favicon-dark.svg"].map(

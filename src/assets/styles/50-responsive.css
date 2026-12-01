@@ -770,7 +770,7 @@
   }
 
   html {
-    scroll-padding-top: 5rem;
+    --page-scroll-inset: 5rem;
   }
 
   .site-header {

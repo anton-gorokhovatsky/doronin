@@ -3,16 +3,44 @@
 export default {
   id: 'queue',
   name: 'Кадр и очередь',
-  layout({width, ratios, gap, rem, currentTextHeight = 0, availableHeight = Infinity}) {
+  layout({width, ratios, gap, rem, currentTextHeight = 0, availableHeight = Infinity, fullSequenceRatios = ratios}) {
     const available = Math.max(0, Number(width) || 0);
     const unit = Math.max(1, Number(rem) || 16);
     const space = Math.max(0, Number(gap) || unit * .75);
     const sources = ratios.slice(0,3).map(ratio => Number.isFinite(ratio) && ratio > 0 ? ratio : 9/16);
     if (!available || !sources.length) return {height:0,positions:[],controls:{x:0,width:0}};
     const mainRatio = sources[0];
-    const widest = Math.max(...sources);
+    const widest = Math.max(...fullSequenceRatios);
+    const mixedOrientation = widest > 1 && Math.min(...fullSequenceRatios) < 1;
 
-    if (available >= 36 * unit && sources.length > 1) {
+    if (mixedOrientation && available >= 36 * unit && sources.length > 1) {
+      const contentWidth = available - space * (sources.length - 1);
+      // A wide original leaves room for the same ride summary and lower pair.
+      // Scale the companion images to that space, preserving their full frames.
+      const companionRatios = sources.slice(1).reduce((sum, ratio) => sum + ratio, 0);
+      const headroom = currentTextHeight + space;
+      const height = mainRatio > 1
+        ? Math.min(availableHeight, contentWidth * .72 / mainRatio)
+        : (contentWidth + companionRatios * headroom) / (mainRatio + companionRatios);
+      const mainWidth = height * mainRatio;
+      const measureWidth = available - mainWidth - space;
+      const previewHeight = Math.min((contentWidth - mainWidth) / companionRatios, height - headroom);
+      if (previewHeight >= 3 * unit) {
+        const positions = [{x: 0, y: 0, width: mainWidth, height}];
+        let left = mainWidth + space;
+        for (const ratio of sources.slice(1)) {
+          const width = previewHeight * ratio;
+          positions.push({x: left, y: height - previewHeight, width, height: previewHeight});
+          left += width + space;
+        }
+        return {
+          height, positions, controls: {x: 0, width: mainWidth},
+          currentText: {x: mainWidth + space, width: available - mainWidth - space, measureWidth},
+        };
+      }
+    }
+
+    if (!mixedOrientation && available >= 36 * unit && sources.length > 1) {
       const contentWidth = available - space * (sources.length - 1);
       const narrowest = Math.min(...sources);
       const ratioSum = sources.reduce((sum,ratio)=>sum+ratio,0);
@@ -39,13 +67,17 @@ export default {
     // The main source, lower edge and controls keep their height on selection.
     const hasQueue = sources.length > 1;
     const minimumQueue = hasQueue ? Math.min(4*unit,available*.22) : 0;
-    const height = (available - (hasQueue ? space + minimumQueue : 0)) / widest;
+    const rest = sources.slice(1);
+    const queueHeightPerPixel = rest.reduce((sum, ratio) => sum + 1 / ratio, 0);
+    const queueGaps = space * Math.max(0, rest.length - 1);
+    const height = mixedOrientation && hasQueue
+      ? ((available - space) * queueHeightPerPixel + queueGaps) / (1 + mainRatio * queueHeightPerPixel)
+      : (available - (hasQueue ? space + minimumQueue : 0)) / widest;
     const mainWidth = height * mainRatio;
     const positions = [{x:0,y:0,width:mainWidth,height}];
-    const rest = sources.slice(1);
-    const fitQueue = rest.length ? (height-space*(rest.length-1)) / rest.reduce((sum,r)=>sum+1/r,0) : 0;
-    const queueWidth = Math.min(available-mainWidth-space,fitQueue);
-    const queueHeight = rest.reduce((sum,r)=>sum+queueWidth/r,0)+space*Math.max(0,rest.length-1);
+    const fitQueue = rest.length ? (height - queueGaps) / queueHeightPerPixel : 0;
+    const queueWidth = Math.max(0, Math.min(available - mainWidth - space, fitQueue));
+    const queueHeight = queueWidth * queueHeightPerPixel + queueGaps;
     let top = height-queueHeight;
     for(const ratio of rest) {
       const itemHeight = queueWidth/ratio;

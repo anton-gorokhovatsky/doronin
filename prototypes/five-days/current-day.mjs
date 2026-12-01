@@ -14,21 +14,6 @@ export function renderCurrentDay({lang, media, story, plan, mediaRoot}) {
     return total;
   }, 0);
     const en = lang === 'en';
-    const text = en ? {
-      date:'December 5', remembered:'From Victor’s life',
-      media:'Photos and video from the stage', prev:'Previous material', next:'Next material',
-      select:'Show material', open:'Open photograph', older:'Previous story',
-      olderTitle:'The Stage on the Back of a KamAZ', stages:'Challenge stages', close:'Close photograph',
-      failed:'This material could not be loaded', retry:'Try again', loading:'Loading…',
-      today:'Today’s target'
-    } : {
-      date:'5 декабря', remembered:'Из жизни Виктора',
-      media:'Фото и видео текущего этапа', prev:'Предыдущий материал', next:'Следующий материал',
-      select:'Показать материал', open:'Открыть фотографию', older:'Предыдущая история',
-      olderTitle:'Сцена в кузове КамАЗа', stages:'Этапы челленджа', close:'Закрыть фотографию',
-      failed:'Материал не загрузился', retry:'Повторить загрузку', loading:'Загружаем…',
-      today:'Сегодняшняя цель'
-    };
     const targetLabel = en ? plan.targetDistanceKm.toLocaleString('en-US') : plan.targetDistanceKm.toLocaleString('ru-RU').replaceAll('\u00a0', '\u202f');
     const progressLabel = en ? `${previousPlanKm} kilometres covered out of ${targetLabel}` : `Пройдено ${previousPlanKm} из ${targetLabel} километров`;
     const currentSegment = plan.segments.find(segment => segment.startDate <= '2026-12-05' && segment.endDate >= '2026-12-05');
@@ -47,20 +32,46 @@ export function renderCurrentDay({lang, media, story, plan, mediaRoot}) {
       <span class="lab-past-distance"><strong>${previousPlanKm}\u00a0${en?'km':'км'}</strong><span>${en?`covered out of ${targetLabel}\u00a0km`:`пройдено из ${targetLabel}\u00a0км`}</span><progress class="lab-distance-progress" value="${previousPlanKm}" max="${plan.targetDistanceKm}" aria-label="${progressLabel}">${Math.round(previousPlanKm / plan.targetDistanceKm * 100)}%</progress></span>
       <span class="lab-past-action calendar-past__command"><span class="calendar-past__action--closed">${en?'Stories from these days':'Истории этих дней'}</span><span class="calendar-past__action--open">${en?'Hide stories':'Скрыть истории'}</span><span class="calendar-past__tail"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="m5 3 5 5-5 5"/></svg></span></span>
     </summary>`;
-    const frames = media.items.map((item,index)=>`<figure class="lab-frame" data-lab-index="${index}" data-ratio="${item.width/item.height}" data-kind="${item.kind}">
-      ${item.kind === 'video'
-        ? `<video controls playsinline preload="metadata" poster="${mediaRoot+item.poster}" width="${item.width}" height="${item.height}" aria-label="${esc(item[lang])}"><source src="${mediaRoot+item.file}" type="video/mp4"></video>`
-        : `<a class="lab-photo" href="${mediaRoot+item.file}" aria-label="${text.open} ${index+1}: ${esc(item[lang])}"><img src="${mediaRoot+item.file}" width="${item.width}" height="${item.height}" alt="${esc(item[lang])}" decoding="async"></a>`}
-      <button class="lab-select" type="button" data-select="${index}" aria-label="${text.select} ${index+1}"><span>${String(index+1).padStart(2,'0')}</span></button>
-      <div class="lab-error" hidden><p>${text.failed}</p><button type="button" data-retry>${text.retry}</button></div>
-      </figure>`).join('');
-    const section = `<section data-current-day class="section section--light lab-episode" id="race-day-05" data-episode="05" tabindex="-1" aria-labelledby="lab-day-title">
-      <header class="lab-day"><h2 class="lab-day__date" id="lab-day-title"><time datetime="2026-12-05">${text.date}</time></h2></header>
-      <div class="lab-scene"><div class="lab-media">${currentCopy}<div class="lab-canvas" role="group" aria-label="${text.media}">${frames}</div>
-      <nav class="lab-controls" aria-label="${text.media}"><span class="lab-count diary-media__position" aria-live="polite" aria-atomic="true"><strong>01</strong><span> / </span><span>${String(media.items.length).padStart(2,'0')}</span></span><div class="lab-arrows"><button type="button" data-lab-prev aria-label="${text.prev}">${icon('left')}</button><button type="button" data-lab-next aria-label="${text.next}">${icon('right')}</button></div></nav></div>
-      <aside class="lab-story" id="life-story-05" aria-labelledby="lab-story-title"><p class="lab-story__kicker">${text.remembered}</p><h3 class="lab-story__title" id="lab-story-title">${esc(story[lang].title)}</h3><div class="lab-story__body">${story[lang].paragraphs.map(p=>`<p>${esc(p)}</p>`).join('')}<nav class="lab-footer" aria-label="${text.older}"><a href="#life-story-04" class="lab-previous"><span>${text.older}</span><strong>${icon('left')}${text.olderTitle}</strong></a></nav></div></aside></div>
-      <dialog class="lab-viewer" aria-label="${en?'Photograph':'Фотография'}"><button type="button" data-lab-close aria-label="${text.close}">×</button><img alt=""></dialog>
-      <script type="application/json" id="lab-config">${JSON.stringify({lang,text,source:media.diarySource,storySource:story.source})}</script>
-    </section>`;
+    const section = renderCurrentDaySection({
+      lang, day: '05', date: '2026-12-05', dateLabel: en ? 'December 5' : '5 декабря',
+      mediaLabel: en ? 'Photos and video from the stage' : 'Фото и видео текущего этапа',
+      items: media.items, mediaRoot, summary: currentCopy,
+      storyTitle: esc(story[lang].title),
+      storyBody: story[lang].paragraphs.map(p => `<p>${esc(p)}</p>`).join(''),
+      previousStory: {href: '#life-story-04', title: en ? 'The Stage on the Back of a KamAZ' : 'Сцена в кузове КамАЗа'},
+      source: media.diarySource, storySource: story.source,
+    });
   return {section, pastSummary, elapsedDays, completedDistanceKm:previousPlanKm};
+}
+
+// Shared by the rehearsal and the published stage, with each one's own content.
+export function renderCurrentDaySection({
+  lang, day, date, dateLabel, status, mediaLabel, items, mediaRoot, summary,
+  storyTitle, storyBody, previousStory, source, storySource, published = false, details = '',
+}) {
+  const en = lang === 'en';
+  const text = en ? {
+    remembered: 'From Victor’s life', prev: 'Previous material', next: 'Next material',
+    select: 'Show material', open: 'Open photograph', older: 'Previous story', close: 'Close photograph',
+    failed: 'This material could not be loaded', retry: 'Try again', loading: 'Loading…',
+  } : {
+    remembered: 'Из жизни Виктора', prev: 'Предыдущий материал', next: 'Следующий материал',
+    select: 'Показать материал', open: 'Открыть фотографию', older: 'Предыдущая история', close: 'Закрыть фотографию',
+    failed: 'Материал не загрузился', retry: 'Повторить загрузку', loading: 'Загружаем…',
+  };
+  const frames = items.map((item,index)=>`<figure class="lab-frame" data-lab-index="${index}" data-ratio="${item.width/item.height}" data-kind="${item.kind}">
+    ${item.kind === 'video'
+      ? `<video controls playsinline preload="metadata" poster="${mediaRoot+item.poster}" width="${item.width}" height="${item.height}" aria-label="${esc(item[lang])}"><source src="${mediaRoot+item.file}" type="video/mp4"></video>`
+      : `<a class="lab-photo" href="${mediaRoot+item.file}" aria-label="${text.open} ${index+1}: ${esc(item[lang])}"><img src="${mediaRoot+item.file}" width="${item.width}" height="${item.height}" alt="${esc(item[lang])}" decoding="async"></a>`}
+    <button class="lab-select" type="button" data-select="${index}" aria-label="${text.select} ${index+1}"><span>${String(index+1).padStart(2,'0')}</span></button>
+    <div class="lab-error" hidden><p>${text.failed}</p><button type="button" data-retry>${text.retry}</button></div>
+    </figure>`).join('');
+  return `<section data-current-day class="section section--light lab-episode" id="race-day-${day}" data-episode="${day}"${published ? ' data-published-stage' : ''} tabindex="-1" aria-labelledby="lab-day-title">
+    <header class="lab-day"><h2 class="lab-day__date" id="lab-day-title"><time datetime="${date}">${dateLabel}</time>${status ? ` <span>· ${status}</span>` : ''}</h2></header>
+    <div class="lab-scene"><div class="lab-media">${summary}<div class="lab-canvas" role="group" aria-label="${mediaLabel}">${frames}</div>
+    <nav class="lab-controls" aria-label="${mediaLabel}"><span class="lab-count diary-media__position" aria-live="polite" aria-atomic="true"><strong>01</strong><span> / </span><span>${String(items.length).padStart(2,'0')}</span></span><div class="lab-arrows diary-media__controls"><button type="button" data-lab-prev aria-label="${text.prev}">${icon('left')}</button><button type="button" data-lab-next aria-label="${text.next}">${icon('right')}</button></div></nav>${details}</div>
+    <aside class="lab-story" id="life-story-${day}" aria-labelledby="${published ? 'life-story-title' : 'lab-story-title'}"><p class="lab-story__kicker">${text.remembered}</p><h3 class="lab-story__title" id="${published ? 'life-story-title' : 'lab-story-title'}"${published ? ' data-author-copy' : ''}>${storyTitle}</h3><div class="lab-story__body">${storyBody}${previousStory ? `<nav class="lab-footer" aria-label="${text.older}"><a href="${previousStory.href}" class="lab-previous"><span>${text.older}</span><strong>${icon('left')}${esc(previousStory.title)}</strong></a></nav>` : ''}</div></aside></div>
+    <dialog class="lab-viewer" aria-label="${en?'Photograph':'Фотография'}"><button type="button" data-lab-close aria-label="${text.close}">×</button><img alt=""></dialog>
+    <script type="application/json" id="lab-config">${JSON.stringify({lang,text,source,storySource})}</script>
+  </section>`;
 }

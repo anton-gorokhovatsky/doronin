@@ -10,7 +10,7 @@ try {
 const clock = dubaiClock();
 try {
   const saved = JSON.parse(sessionStorage.getItem("11111-dubai-light"));
-  if (saved?.mode === "preview" && Number.isFinite(saved.minutes)) {
+  if (!root.hasAttribute("data-dubai-live") && saved?.mode === "preview" && Number.isFinite(saved.minutes)) {
     clock.date = root.dataset.projectStart;
     clock.minutes = Math.max(0, Math.min(1439, saved.minutes));
   }

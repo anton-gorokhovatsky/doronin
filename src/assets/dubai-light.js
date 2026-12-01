@@ -235,7 +235,7 @@ function initDubaiLight() {
   let disposed = false;
   try {
     const saved = JSON.parse(sessionStorage.getItem('11111-dubai-light'));
-    if (['preview', 'current'].includes(saved?.mode) && Number.isFinite(saved?.minutes)) {
+    if (!root.hasAttribute('data-dubai-live') && ['preview', 'current'].includes(saved?.mode) && Number.isFinite(saved?.minutes)) {
       mode = saved.mode; previewMinutes = clamp(saved.minutes, 0, 1439);
     }
   } catch { /* The experience works without storage. */ }

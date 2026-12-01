@@ -196,7 +196,8 @@
 html {
   overflow-x: clip;
   scroll-behavior: smooth;
-  scroll-padding-top: 6rem;
+  --page-scroll-inset: 6rem;
+  scroll-padding-top: var(--page-scroll-inset);
 }
 
 body {

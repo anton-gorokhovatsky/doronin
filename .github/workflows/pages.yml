@@ -52,8 +52,8 @@ jobs:
         run: node scripts/update-weather.mjs site/assets/dubai-weather.json
         continue-on-error: true
 
-      - name: Add separate December preview
-        run: node scripts/publish-december-preview.mjs
+      - name: Route former preview links to the challenge
+        run: node scripts/publish-december-preview.mjs --live-links
 
       - name: Setup Pages
         uses: actions/configure-pages@v6

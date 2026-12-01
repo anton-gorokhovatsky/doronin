@@ -12,6 +12,32 @@ const pages = [
   'december-2.html', 'en/december-2.html',
   'december-1-saved/december-1.html', 'december-1-saved/en/december-1.html',
 ];
+if (process.argv.includes('--live-links')) {
+  for (const page of pages) {
+    const en = page.includes('en/');
+    const home = en ? '/en/' : '/';
+    const title = en ? 'Follow the challenge' : 'Следить за челленджем';
+    const file = path.join(destination, page);
+    await mkdir(path.dirname(file), { recursive: true });
+    await writeFile(file, `<!doctype html>
+<html lang="${en ? 'en' : 'ru'}">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,follow">
+<title>${title} · 11 111</title>
+<link rel="canonical" href="https://11111.life${home}">
+<script>
+  const fragment = ['#distance', '#race-day-01', '#life-story-01'].includes(location.hash) ? location.hash : '#race-day-01';
+  location.replace(${JSON.stringify(home)} + fragment);
+</script>
+<noscript><meta http-equiv="refresh" content="0; url=${home}#race-day-01"></noscript>
+<p><a href="${home}#race-day-01">${title}</a></p>
+</html>
+`);
+  }
+  console.log('December preview addresses lead to the live challenge.');
+  process.exit(0);
+}
 const plan = JSON.parse(await readFile(path.join(root, 'src/project-plan.json'), 'utf8'));
 const finalStage = plan.segments.at(-1);
 const startDay = Number(finalStage.startDate.slice(-2));
