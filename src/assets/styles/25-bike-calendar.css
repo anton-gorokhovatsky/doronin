@@ -3,6 +3,11 @@
   margin-bottom: clamp(2rem, calc(1rem + 3vw), 4rem);
 }
 
+/* A chapter number next to the month reads as a calendar date. */
+.distance .section-heading > .section-label > span {
+  display: none;
+}
+
 .bike-calendar {
   --calendar-date-column: clamp(10rem, calc(7rem + 5vw), 15rem);
   display: grid;
@@ -292,7 +297,17 @@
 }
 
 .calendar-program__row[aria-current="step"] {
+  position: relative;
+  isolation: isolate;
+}
+
+.calendar-program__row[aria-current="step"]::before {
+  position: absolute;
+  inset-block: 0;
+  inset-inline: calc(-1 * var(--page-gutter));
+  z-index: -1;
   background: color-mix(in srgb, var(--text-editorial) 5%, transparent);
+  content: "";
 }
 
 .calendar-program__row[aria-current="step"] .calendar-program__date {
