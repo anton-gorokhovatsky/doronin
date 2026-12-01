@@ -585,7 +585,8 @@ if (eventStatus) {
   const start = new Date(eventStatus.dataset.start);
   const end = new Date(eventStatus.dataset.end);
   const startNoticeAt = new Date(eventStatus.dataset.startNoticeAt);
-  const showCoverage = phaseFixture || eventStatus.dataset.raceHomepageMode === "coverage";
+  const hasRaceCoverage = eventStatus.dataset.raceHomepageMode === "coverage";
+  const showCoverage = phaseFixture || hasRaceCoverage;
   const value = eventStatus.querySelector("[data-status-value]");
   const label = eventStatus.querySelector("[data-status-label]");
   const update = eventStatus.querySelector("[data-status-update]");
@@ -870,11 +871,9 @@ if (eventStatus) {
                 segment.dataset.calendarEnd >= projectDate,
             )
           : null;
-      const coverageCalendar = calendarDetails.hasAttribute("data-coverage-calendar");
       const linkedCalendarRow = document.getElementById(window.location.hash.slice(1));
       const shouldOpenCalendar = calendarDetails.contains(linkedCalendarRow) ||
-        calendarFixture === "open" || (!coverageCalendar &&
-          ["active", "finished", "near"].includes(calendarPhase));
+        calendarFixture === "open" || calendarPhase !== "far";
 
       document.body.dataset.calendarReady = String(calendarReady);
       if (calendarPhase !== previousCalendarPhase) calendarDetails.open = shouldOpenCalendar;
@@ -932,7 +931,7 @@ if (eventStatus) {
               : currentSegment.dataset.calendarLabel || "";
           }
           if (currentValue) {
-            currentValue.textContent = (coverageCalendar
+            currentValue.textContent = (hasRaceCoverage
               ? currentSegment.dataset.calendarReading
               : currentSegment.dataset.calendarValue) || "";
           }

@@ -2562,7 +2562,7 @@ function renderPage(l) {
         ${openingStage ? progress : ""}
         <details
           class="bike-calendar__details calendar-program"
-          ${openingStage ? "data-coverage-calendar" : "open"}
+          open
           data-calendar-details
           data-linked-disclosure
           data-calendar-ready="${String(projectPlan.unconfirmedFacts.length === 0)}"

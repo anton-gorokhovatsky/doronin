@@ -566,10 +566,11 @@ for (const [lang, path] of pages) {
       ),
     `${lang}: доказательный слой должен ссылаться на пять серий и фильм`,
   );
+  const calendarDisclosure = html.match(/<details\b[^>]*\bdata-calendar-details\b[^>]*>/u)?.[0] || "";
   expect(
     html.includes('class="bike-calendar"') &&
-      html.includes('class="bike-calendar__details calendar-program"') &&
-      html.includes("data-calendar-details") &&
+      calendarDisclosure.includes('class="bike-calendar__details calendar-program"') &&
+      /\sopen(?=\s|>)/u.test(calendarDisclosure) &&
       html.includes('data-calendar-ready="false"') &&
       html.includes('data-calendar-near-days="30"') &&
       html.includes("data-calendar-current") &&
@@ -580,11 +581,10 @@ for (const [lang, path] of pages) {
         projectPlan.segments.length &&
       (html.match(/<li class="calendar-poster__row/g) || []).length ===
       (stageHomepage ? 0 : projectPlan.specialSequenceKm.length) &&
-      (stageHomepage === html.includes("data-coverage-calendar")) &&
       projectPlan.specialSequenceKm.every((distance) =>
         html.includes(`>${distance}</strong>`),
       ),
-    `${lang}: календарь должен оставлять пять вершин на поверхности и рендерить все сегменты плана в фазовом раскрытии`,
+    `${lang}: полный календарь раскрыт в исходном HTML и содержит все сегменты плана`,
   );
   let plannedDistance = 0;
   const expectedCumulative = projectPlan.segments.map((segment) => plannedDistance += segment.totalDistanceKm);
@@ -1144,7 +1144,7 @@ expect(
     app.includes("phaseFixtureDates") &&
     app.includes('near: "2026-11-15T12:00:00+03:00"') &&
     app.includes('calendarFixture === "confirmed"') &&
-    app.includes('["active", "finished", "near"].includes(calendarPhase)') &&
+    app.includes('calendarPhase !== "far"') &&
     app.includes('window.addEventListener("hashchange", revealLinkedDisclosure)') &&
     app.includes('segment.setAttribute("aria-current", "step")') &&
     app.includes('reachGoal("calendar_open", { phase: calendarPhase })') &&

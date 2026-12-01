@@ -28,7 +28,8 @@ for (const section of document.querySelectorAll('[data-current-day]')) {
   const dialog=section.querySelector('.lab-viewer');
   let fullImage=dialog.querySelector('img');
   const close=dialog.querySelector('[data-lab-close]');
-  const reduced=()=>matchMedia('(prefers-reduced-motion:reduce)').matches||document.documentElement.dataset.reduceMotion==='true';
+  const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
+  const reduced=()=>motionPreference.matches||document.documentElement.dataset.reduceMotion==='true';
   const normalized=index=>(index%frames.length+frames.length)%frames.length;
   const requestedFrame = Number(params.get('frame'));
   let current = Number.isInteger(requestedFrame) && requestedFrame > 0 ? normalized(requestedFrame - 1) : 0;
@@ -37,21 +38,69 @@ for (const section of document.querySelectorAll('[data-current-day]')) {
   let lastSize='';
   let scheduled;
   let dragging;
-  let suppressClickUntil=0;
+  let suppressDragClick = false;
   let photoOpener;
 
   function pauseVideos(except){for(const video of canvas.querySelectorAll('video'))if(video!==except)video.pause();}
+
+  function animatePublishedFrames(previous, style) {
+    const canvasRect = canvas.getBoundingClientRect();
+    const duration = Number.parseFloat(style.getPropertyValue('--duration-feedback')) || 180;
+    const enter = { duration, easing: style.getPropertyValue('--ease-enter').trim() || 'ease-out' };
+    const move = { duration, easing: style.getPropertyValue('--ease-move').trim() || 'ease-in-out' };
+    const exit = { duration, easing: style.getPropertyValue('--ease-exit').trim() || 'ease-in', fill: 'forwards' };
+
+    for (const frame of frames) {
+      if (frame.hidden) continue;
+      const before = previous.get(frame);
+      const position = layoutSpec.positions[Number(frame.dataset.slot)];
+      if (!before) {
+        frame.animate({ opacity: [0, 1] }, enter);
+        continue;
+      }
+
+      const { rect, opacity } = before;
+      const from = `translate(${rect.left - canvasRect.left}px,${rect.top - canvasRect.top}px)`;
+      if (!position) {
+        frame.style.width = `${rect.width}px`;
+        frame.style.height = `${rect.height}px`;
+        frame.style.transform = from;
+        frame.style.zIndex = '0';
+        const leaving = frame.animate({ opacity: [opacity, 0] }, exit);
+        leaving.onfinish = () => {
+          if (frame.dataset.slot !== '-1' || !frame.getAnimations().includes(leaving)) return;
+          frame.hidden = true;
+          leaving.cancel();
+        };
+        continue;
+      }
+
+      // Start from the painted frame, including an interrupted move or a drag offset.
+      frame.animate([
+        { transform: `${from} scale(${rect.width / position.width},${rect.height / position.height})`, opacity },
+        { transform: `${frame.style.transform} scale(1,1)`, opacity: 1 },
+      ], move);
+    }
+  }
+
   function arrange({animate=false,instant=false}={}){
     if(!canvas.clientWidth)return;
     const controlsFocus=controls.contains(document.activeElement)?document.activeElement:null;
-    const old=new Map(frames.filter(frame=>!frame.hidden).map(frame=>[frame,{rect:frame.getBoundingClientRect(),slot:frame.dataset.slot}]));
+    const motion = animate && !instant && !reduced();
+    const old = new Map(motion ? frames.filter(frame => !frame.hidden).map(frame => [frame, {
+      rect: frame.getBoundingClientRect(), slot: frame.dataset.slot, opacity: getComputedStyle(frame).opacity,
+    }]) : []);
     section.dataset.layoutReady='true';
-    frames.forEach(frame=>frame.getAnimations().forEach(animation=>animation.cancel()));
     visualOrder=Array.from({length:Math.min(3,frames.length)},(_,slot)=>frames[normalized(current+slot)]);
     const visible=new Set(visualOrder);
     for(const frame of frames){
-      frame.hidden=!visible.has(frame);
+      frame.getAnimations().forEach(animation => animation.cancel());
       const slot=visualOrder.indexOf(frame);
+      frame.hidden = slot < 0 && !(published && old.has(frame));
+      if (published) {
+        frame.inert = slot < 0;
+        frame.style.translate = '';
+      }
       frame.dataset.slot=slot;
       frame.dataset.current=String(slot===0);
       frame.querySelector('.lab-select').hidden=slot===0||slot<0;
@@ -61,7 +110,7 @@ for (const section of document.querySelectorAll('[data-current-day]')) {
       if(video){video.controls=slot===0;if(slot!==0)video.pause();}
     }
     // Reorder the same nodes, so keyboard order follows the visible sequence.
-    const existingOrder=[...canvas.children].filter(frame=>frame.classList.contains('lab-frame')&&!frame.hidden);
+    const existingOrder=[...canvas.children].filter(frame=>visible.has(frame));
     if(existingOrder.some((frame,index)=>frame!==visualOrder[index]))for(const frame of visualOrder)canvas.append(frame);
     const style=getComputedStyle(canvas);
     const gap=parseFloat(style.columnGap)||parseFloat(style.gap)||12;
@@ -109,10 +158,10 @@ for (const section of document.querySelectorAll('[data-current-day]')) {
       frame.style.width=`${p.width}px`;
       frame.style.height=`${p.height}px`;
       frame.style.transform=`translate(${p.x}px,${p.y}px)`;
-      frame.style.zIndex=String(slot===0?3:2-slot);
-      if(animate&&!instant&&!reduced()){
-        if(published || (variant.id==='queue' && slot===0)){
-          frame.querySelector('.lab-photo,video').animate([{opacity:published ? .65 : .35},{opacity:1}],{duration:published ? 180 : 240,easing:'cubic-bezier(.22,1,.36,1)'});
+      frame.style.zIndex=String(published ? 3 - slot : slot===0?3:2-slot);
+      if(motion && !published){
+        if(variant.id==='queue' && slot===0){
+          frame.querySelector('.lab-photo,video').animate([{opacity:.35},{opacity:1}],{duration:240,easing:'cubic-bezier(.22,1,.36,1)'});
           continue;
         }
         const before=old.get(frame);
@@ -139,6 +188,7 @@ for (const section of document.querySelectorAll('[data-current-day]')) {
     if(floatingControls){
       if(controls.parentElement!==canvas||controls.nextElementSibling!==(visualOrder[1]||null))canvas.insertBefore(controls,visualOrder[1]||null);
     }else if(controls.parentElement!==canvas.parentElement||controls.previousElementSibling!==canvas)canvas.after(controls);
+    if (published && motion) animatePublishedFrames(old, style);
     if(controlsFocus&&document.activeElement!==controlsFocus)controlsFocus.focus({preventScroll:true});
     count.innerHTML=`<strong>${String(current+1).padStart(2,'0')}</strong><span> / </span><span>${String(frames.length).padStart(2,'0')}</span>`;
     section.dataset.selected=String(current+1);
@@ -163,7 +213,12 @@ for (const section of document.querySelectorAll('[data-current-day]')) {
   section.querySelector('[data-lab-prev]').addEventListener('click',event=>select(current-1,{keyboard:event.detail===0}));
   section.querySelector('[data-lab-next]').addEventListener('click',event=>select(current+1,{keyboard:event.detail===0}));
   canvas.addEventListener('click',event=>{
-    if(performance.now()<suppressClickUntil){event.preventDefault();event.stopPropagation();return;}
+    if (suppressDragClick && event.detail !== 0) {
+      suppressDragClick = false;
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
     const choose=event.target.closest('[data-select]');
     if(choose){
       const keyboard=event.detail===0;
@@ -202,7 +257,10 @@ for (const section of document.querySelectorAll('[data-current-day]')) {
     }
   });
   canvas.addEventListener('pointerdown',event=>{
-    if(event.button!==0||event.target.closest('video,button'))return;
+    if (event.button !== 0) return;
+    // A new press is deliberate. Only a click emitted by the swipe itself is ignored.
+    suppressDragClick = false;
+    if(event.target.closest('video,button'))return;
     dragging={id:event.pointerId,x:event.clientX,y:event.clientY,dx:0,horizontal:false};
   });
   canvas.addEventListener('pointermove',event=>{
@@ -215,6 +273,12 @@ for (const section of document.querySelectorAll('[data-current-day]')) {
     if(dragging.horizontal){
       event.preventDefault();
       const offset=Math.max(-70,Math.min(70,dragging.dx*.25));
+      if (published) {
+        if (!reduced()) {
+          for (const frame of visualOrder) frame.style.translate = `${offset}px`;
+        }
+        return;
+      }
       for(const [slot,frame]of visualOrder.entries()){
         frame.getAnimations().forEach(animation=>animation.cancel());
         const p=layoutSpec.positions[slot];frame.style.transform=`translate(${p.x+offset}px,${p.y}px)`;
@@ -225,10 +289,18 @@ for (const section of document.querySelectorAll('[data-current-day]')) {
     if(!dragging||dragging.id!==event.pointerId)return;
     const state=dragging;dragging=null;
     if(canvas.hasPointerCapture(event.pointerId))canvas.releasePointerCapture(event.pointerId);
-    if(state.horizontal){suppressClickUntil=performance.now()+400;select(current+(Math.abs(state.dx)>40?(state.dx<0?1:-1):0));}
+    if(state.horizontal){
+      suppressDragClick = true;
+      select(current+(Math.abs(state.dx)>40?(state.dx<0?1:-1):0));
+    }
   }
   canvas.addEventListener('pointerup',endDrag);
-  canvas.addEventListener('pointercancel',event=>{if(dragging?.id===event.pointerId){dragging=null;arrange();}});
+  canvas.addEventListener('pointercancel',event=>{
+    if(dragging?.id!==event.pointerId)return;
+    const animate = published && dragging.horizontal;
+    dragging=null;
+    arrange({animate});
+  });
   canvas.querySelectorAll('img').forEach(img=>img.draggable=false);
   close.addEventListener('click',()=>dialog.close());
   dialog.addEventListener('click',event=>{if(event.target===dialog)dialog.close();});
