@@ -237,6 +237,7 @@ const locales = {
       stageAction: "Этапы челленджа",
       stagePeaks: "Пять специальных этапов декабря",
       stageGoalLabel: "Цель этапа",
+      stageCompleteLabel: "Этап завершён",
       stageStoryLabel: "Фото и история дня",
       activeLabel: "день из 31",
       finishedLabel: "Плановый период проекта завершён",
@@ -669,6 +670,7 @@ const locales = {
       stageAction: "Challenge stages",
       stagePeaks: "Five special stages in December",
       stageGoalLabel: "Stage goal",
+      stageCompleteLabel: "Stage complete",
       stageStoryLabel: "Photos and the day’s story",
       activeLabel: "day of 31",
       finishedLabel: "The scheduled project period has ended",
@@ -2066,12 +2068,16 @@ const savedFirstStage = Object.fromEntries(await Promise.all(
 
 function renderStageHeroContent(l, stage, dateLabel) {
   const date = dateLabel.replace(/\s(?=\d{4}$)/u, " <wbr>");
+  const result = firstStageRide.result;
+  const distance = formatProjectNumber(result?.distanceKm ?? stage.totalDistanceKm, l.lang);
+  const stageLabel = result ? l.hero.stageCompleteLabel : l.hero.stageGoalLabel;
   return savedFirstStage[l.lang].opening
     .replace('class="start-hero__layout"', 'class="hero__content start-hero__layout"')
+    .replace('class="start-hero__today"', `class="start-hero__today"${result ? ' data-stage-complete' : ''}`)
     .replace(/<time datetime="[^"]+">[^<]*<\/time>/u,
       `<time datetime="${stage.startDate}">${date}</time>`)
-    .replace(/(data-optical-leading="3">)\d+/u, `$1${formatProjectNumber(stage.totalDistanceKm, l.lang)}`)
-    .replace(/(<span class="start-hero__planned">)[^<]+/u, `$1${l.hero.stageGoalLabel}`)
+    .replace(/(data-optical-leading="3">)\d+/u, `$1${distance}`)
+    .replace(/(<span class="start-hero__planned">)[^<]+/u, `$1${stageLabel}`)
     .replace(/href="#race-day-01">[^<]+/u, `href="#race-day-01" data-analytics-goal="diary_explore">${l.hero.stageStoryLabel}`)
     .replace(/<a class="stage-link" href="#distance"\s*>/u,
       '<a class="text-link stage-link" href="#distance" data-analytics-goal="project_explore">')
@@ -2101,7 +2107,6 @@ const firstStagePhotos = [
 function renderFirstStageEpisode(l) {
   const ru = l.lang === "ru";
   const { result, movingTime, averageSpeedKmh, elevationGainM } = firstStageRide;
-  if (!result) throw new Error("Missing first-stage Strava result.");
   const { storyTitle, storyBody } = savedFirstStage[l.lang];
   if (!storyTitle || !storyBody) throw new Error(`Missing first-stage story for ${l.lang}.`);
 
@@ -2133,12 +2138,12 @@ function renderFirstStageEpisode(l) {
       [ru ? "Велокомпьютер" : "Bike computer", "Garmin Edge 130"],
     ]],
   ];
-  const summary = `<div class="lab-current" aria-label="${result.note[l.lang]}">
-    <p class="stage-episode__distance"><strong data-optical-start>${number(result.distanceKm)}</strong> ${l.distance.totalUnit}</p>
-    <p class="stage-episode__stats">${ru ? `${movingTime} в движении · ${average} в среднем` : `${movingTime} moving time · ${average} average`}</p>
-    <p class="stage-episode__stats">${weather}</p>
+  const summary = `<div class="lab-current" aria-label="${result?.note[l.lang] ?? l.hero.stageGoalLabel}">
+    <p class="stage-episode__distance"><strong data-optical-start>${number(result?.distanceKm ?? projectPlan.segments[0].totalDistanceKm)}</strong> ${l.distance.totalUnit}</p>
+    ${result ? `<p class="stage-episode__stats">${ru ? `${movingTime} в движении · ${average} в среднем` : `${movingTime} moving time · ${average} average`}</p>
+    <p class="stage-episode__stats">${weather}</p>` : `<p class="stage-episode__stats">${l.hero.stageGoalLabel}</p>`}
   </div>`;
-  const details = `<div class="stage-episode__references">
+  const details = result ? `<div class="stage-episode__references">
     <details class="stage-episode__details">
       <summary><span>${ru ? "Показатели и погода" : "Ride stats and weather"}</span>${icons.disclosure}</summary>
       <div class="stage-episode__figures">${renderMetrics(keyStats, "diary__fact")}</div>
@@ -2150,16 +2155,16 @@ function renderFirstStageEpisode(l) {
       </div>
     </details>
     <a class="text-link text-link--dark stage-episode__source" href="${result.source.url}" target="_blank" rel="noopener noreferrer">${renderExternalLinkLabel(ru ? "Данные из Strava" : "Data from Strava")}</a>
-  </div>`;
+  </div>` : "";
   const date = projectPlan.period.startDate;
   return renderCurrentDaySection({
     lang: l.lang, day: "01", date, dateLabel: formatCalendarDate(date, l.lang),
-    status: result.note[l.lang], mediaLabel: ru ? "Кадры первого этапа" : "Photos from the first stage",
+    status: result?.note[l.lang], mediaLabel: ru ? "Кадры первого этапа" : "Photos from the first stage",
     items: firstStagePhotos.map(([id, width, height, altRu, altEn]) => ({
       kind: "image", file: `ride-${id}.jpg`, width, height, ru: altRu, en: altEn,
     })),
     mediaRoot: `${l.assetBase}assets/${firstStageAssets}/`,
-    summary, details, storyTitle, storyBody, source: result.source.url, published: true,
+    summary, details, storyTitle, storyBody, source: result?.source.url, published: true,
   });
 }
 

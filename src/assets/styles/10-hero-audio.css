@@ -65,8 +65,15 @@
 .start-hero [data-optical-leading="3"] { --optical-start-shift: -0.094em; }
 .start-hero__today { grid-column: 9 / -1; min-width: 0; }
 .start-hero__plan { margin: 0; color: var(--acid); }
-.start-hero__measure { display: inline-flex; align-items: baseline; font: 600 var(--type-copy-lead)/1.2 var(--body); white-space: nowrap; }
-.start-hero__measure > [data-optical-start] { display: inline-block; font: 700 var(--type-number-stage)/0.92 var(--display); }
+.start-hero__measure { --stage-number-size: var(--type-number-stage); display: inline-flex; align-items: baseline; font: 600 var(--type-copy-lead)/1.2 var(--body); white-space: nowrap; }
+.start-hero__measure > [data-optical-start] { display: inline-block; font: 700 var(--stage-number-size)/0.92 var(--display); }
+.start-hero__today[data-stage-complete] { container-type: inline-size; }
+.start-hero__today[data-stage-complete] .start-hero__measure > [data-optical-start] {
+  font-size: min(var(--stage-number-size), 16cqi);
+}
+:root.text-enlarged .start-hero__today[data-stage-complete] .start-hero__measure > [data-optical-start] {
+  font-size: min(var(--stage-number-size), 14cqi);
+}
 .start-hero__planned { display: block; margin: 0 0 var(--space-pair); font: 450 var(--type-service-strong)/1.4 var(--body); }
 .start-hero .hero__actions {
   flex-direction: column;
@@ -133,9 +140,11 @@
   .start-hero .hero__content { grid-template-columns: minmax(0, 1fr); }
   .start-hero__opening, .start-hero__today { grid-column: 1; }
   .start-hero .hero__title { font-size: var(--type-display-statement); }
-  .start-hero__measure > [data-optical-start] { font-size: var(--type-number-proof); }
+  .start-hero__measure { --stage-number-size: var(--type-number-proof); }
   .start-hero__plan { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-pair); }
   .start-hero__planned { margin: 0; }
+  .start-hero__today[data-stage-complete] .start-hero__plan { display: block; }
+  .start-hero__today[data-stage-complete] .start-hero__planned { margin-block-end: var(--space-pair); }
 }
 
 @media (max-width: 640px) {
