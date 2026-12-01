@@ -302,7 +302,9 @@ for (const [lang, path] of pages) {
   const heroEvidenceMarkup = heroMarkup.match(/<div class="hero__evidence"[^>]*>[\s\S]*?<\/div>/u)?.[0] || "";
   const interviewMarkup = html.slice(html.indexOf('id="interviews"'), html.indexOf('id="partners"'));
   expect(
-    (stageHomepage ? heroMarkup.includes('class="start-hero__today"') && heroMarkup.includes('class="start-hero__measure"')
+    (stageHomepage ? heroMarkup.includes('class="start-hero__today"') && heroMarkup.includes('class="start-hero__measure"') &&
+      heroMarkup.includes('class="start-hero__identity"') &&
+      compactMarkupText(heroMarkup).includes(lang === "ru" ? "Виктор Доронин" : "Victor Doronin")
       : heroMarkup.includes('class="hero__evidence"') &&
       compactMarkupText(heroMarkup).includes("2024") &&
       compactMarkupText(heroMarkup).includes("1111") &&
@@ -317,12 +319,18 @@ for (const [lang, path] of pages) {
     findAnchorByClass(html, "site-nav__cta"),
   ];
   const footerDiaryAction = findAnchorByClass(html, "site-footer__cta");
+  const latestEpisodeHref = heroStageStoryAction.match(/href="(#race-day-\d{2})"/u)?.[1];
+  const footerArchiveAction = findAnchorByClass(html, "site-footer__archive");
   expect(
-    footerDiaryAction.includes('href="#diary"') &&
+    (stageHomepage
+      ? latestEpisodeHref && footerDiaryAction.includes(`href="${latestEpisodeHref}"`) &&
+        footerArchiveAction.includes('href="#december-archive"') && html.includes('id="december-archive"') &&
+        compactMarkupText(footerDiaryAction) === (lang === "ru" ? "К последнему выпуску" : "Latest episode")
+      : footerDiaryAction.includes('href="#diary"') &&
+        compactMarkupText(footerDiaryAction) === (lang === "ru" ? "Читать дневник" : "Read the diary")) &&
       footerDiaryAction.includes('data-analytics-goal="diary_explore"') &&
-      footerDiaryAction.includes('icon--up') &&
-      compactMarkupText(footerDiaryAction) === (lang === "ru" ? "Читать дневник" : "Read the diary"),
-    `${lang}: главное действие подвала должно возвращать к дневнику`,
+      footerDiaryAction.includes('icon--up'),
+    `${lang}: подвал ведёт к последнему выпуску и архиву дней, а до старта — к дневнику`,
   );
   const contactActions = [
     ...html.matchAll(
@@ -334,7 +342,7 @@ for (const [lang, path] of pages) {
       heroPlanAction.includes('data-analytics-goal="project_explore"') &&
       heroPlanAction.includes('icon--down') &&
       compactMarkupText(heroPlanAction) === actionCopy.plan &&
-      (stageHomepage ? !heroDiaryAction && heroStageStoryAction.includes('href="#race-day-01"') &&
+      (stageHomepage ? !heroDiaryAction && latestEpisodeHref && html.includes(`id="${latestEpisodeHref.slice(1)}"`) &&
       heroStageStoryAction.includes('icon--down') && (heroActionsMarkup.match(/<a\b/g) || []).length === 2
       : heroDiaryAction.includes('href="#diary"') &&
       heroDiaryAction.includes('data-analytics-goal="diary_explore"') &&
@@ -409,6 +417,7 @@ for (const [lang, path] of pages) {
       html.includes('data-film-route points="') && html.includes('ride-film-description') &&
       /\bmuted\b/u.test(filmTag) && /\bplaysinline\b/u.test(filmTag) &&
       /\bpreload="none"/u.test(filmTag) && !/\bautoplay\b/u.test(filmTag) &&
+      (stageHomepage === html.includes('<details class="ride-archive" data-linked-disclosure>')) &&
       !html.includes('data-presence-audio') && !html.includes('audio-scene-'),
     `${lang}: архивный заезд стоит между календарём и дневником, сохраняет длительности и маршрут без JavaScript; видео и его родной звук включаются зрителем`,
   );
@@ -557,7 +566,8 @@ for (const [lang, path] of pages) {
       (html.match(/id="calendar-segment-\d{2}"/g) || []).length ===
         projectPlan.segments.length &&
       (html.match(/<li class="calendar-poster__row/g) || []).length ===
-      projectPlan.specialSequenceKm.length &&
+      (stageHomepage ? 0 : projectPlan.specialSequenceKm.length) &&
+      (stageHomepage === html.includes("data-coverage-calendar")) &&
       projectPlan.specialSequenceKm.every((distance) =>
         html.includes(`>${distance}</strong>`),
       ),
@@ -588,7 +598,8 @@ for (const [lang, path] of pages) {
       finalRow.includes(finalRange) &&
       finalRow.includes(`>${finalStage.totalDistanceKm}</strong>`) &&
       finalRow.includes(`data-plan-cumulative="${projectPlan.targetDistanceKm}"`) &&
-      finalPoster.includes(`href="#${finalRowId}"`) && finalPoster.includes(finalRange),
+      (stageHomepage ? heroMarkup.includes(`href="#${finalRowId}"`) :
+        finalPoster.includes(`href="#${finalRowId}"`) && finalPoster.includes(finalRange)),
     `${lang}: у финального заезда на афише и в календаре один интервал 29–31 декабря и один итог`,
   );
   expect(
@@ -1120,7 +1131,8 @@ expect(
     app.includes("phaseFixtureDates") &&
     app.includes('near: "2026-11-15T12:00:00+03:00"') &&
     app.includes('calendarFixture === "confirmed"') &&
-    app.includes('calendarPhase === "near";') &&
+    app.includes('["active", "finished", "near"].includes(calendarPhase)') &&
+    app.includes('window.addEventListener("hashchange", revealLinkedDisclosure)') &&
     app.includes('segment.setAttribute("aria-current", "step")') &&
     app.includes('reachGoal("calendar_open", { phase: calendarPhase })') &&
     app.includes("localFixtureHost") &&

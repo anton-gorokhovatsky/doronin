@@ -1,8 +1,11 @@
 // The accepted archival episode, rendered through the site's typography pass.
-export function renderRideFilm(l, record, timing, version, toggleIcon, externalIcon) {
+export function renderRideFilm(l, record, timing, version, toggleIcon, externalIcon, disclosure) {
   if (!record) return '';
   const ru = l.lang === 'ru';
   const media = `${l.assetBase}assets/ride-film/`;
+  const cover = `${media}cover.jpg?v=${version}`;
+  const title = ru ? 'Заезд 2024 года' : 'The 2024 ride';
+  const context = ru ? 'Велосипедный этап «1111» прошёл на той же трассе, по которой Виктор едет в декабре 2026 года.' : 'The cycling leg of “1111” took place on the same course Victor is riding in December 2026.';
   const elapsed = record.points.at(-1)[0];
   const moving = timing.reportedMovingSeconds;
   if (timing.reportedElapsedSeconds !== elapsed || !(moving > 0 && moving <= elapsed)) {
@@ -25,15 +28,15 @@ export function renderRideFilm(l, record, timing, version, toggleIcon, externalI
   const shortDates = ru ? ['24.12', '24–25.12', '25.12', '25–26.12'] : ['24 Dec', '24–25 Dec', '25 Dec', '25–26 Dec'];
   const names = ru ? ['День', 'Ночь', 'День', 'Ночь'] : ['Day', 'Night', 'Day', 'Night'];
   const chapters = names.map((name, i) => `<button class="ride-film__chapter" type="button" data-film-chapter="${i}" aria-label="${ru ? 'Перейти к моменту: ' : 'Jump to: '}${name}, ${dates[i]}" aria-pressed="${i === 0}" disabled><b>${name}</b><span class="ride-film__chapter-date">${dates[i]}</span><span class="ride-film__chapter-date-short">${shortDates[i]}</span></button>`).join('');
-  return `<article class="ride-film" id="ride-2024" aria-labelledby="ride-film-title" data-ride-film data-montage-url="${media}ride-montage.mp4?v=${version}" data-sources-url="${media}sources.json?v=${version}" data-record-url="${l.assetBase}assets/ride-2024.json?v=${version}" data-moving-seconds="${moving}">
+  const film = `<article class="ride-film" id="ride-2024" aria-labelledby="ride-film-title" data-ride-film data-montage-url="${media}ride-montage.mp4?v=${version}" data-sources-url="${media}sources.json?v=${version}" data-record-url="${l.assetBase}assets/ride-2024.json?v=${version}" data-moving-seconds="${moving}">
       <div class="ride-film__screen">
-        <img class="ride-film__picture" data-film-picture src="${media}cover.jpg?v=${version}" alt="" width="1280" height="720" loading="lazy">
-        <video class="ride-film__video" data-film-video muted playsinline preload="none" poster="${media}cover.jpg?v=${version}" aria-describedby="ride-film-description" hidden></video>
+        <img class="ride-film__picture" data-film-picture src="${cover}" alt="" width="1280" height="720" loading="lazy">
+        <video class="ride-film__video" data-film-video muted playsinline preload="none" poster="${cover}" aria-describedby="ride-film-description" hidden></video>
         <header class="ride-film__meta">
           <p>${ru ? 'Дубай · 1001 км · 24–26 декабря 2024' : 'Dubai · 1001 km · 24–26 December 2024'}</p>
           <a href="#proof">${ru ? 'Из фильма «1111»' : 'From the film “1111”'}</a>
         </header>
-        <h3 class="ride-film__title" id="ride-film-title">${ru ? 'Заезд 2024 года' : 'The 2024 ride'}</h3>
+        <h3 class="ride-film__title" id="ride-film-title">${title}</h3>
         <div class="ride-film__readings">
           <div class="ride-film__duration"><strong data-film-total data-optical-start style="--optical-start-shift: -.094em">${duration(elapsed)}</strong><div class="ride-film__duration-caption"><span data-film-duration-label>${ru ? 'Полное время · ч:мин' : 'Total duration · hr:min'}</span><span class="ride-film__moving-time">${ru ? 'Всего в движении — ' : 'Total moving time — '}${duration(moving)}</span></div></div>
           <div class="ride-film__position">
@@ -57,7 +60,7 @@ export function renderRideFilm(l, record, timing, version, toggleIcon, externalI
         </div>
       </div>
       <footer class="ride-film__notes">
-        <div class="ride-film__context"><p>${ru ? 'Здесь прошёл велосипедный этап «1111». В декабре Виктор вернётся на эту трассу.' : 'This course hosted the cycling leg of “1111”. Victor returns here in December.'}</p></div>
+        <div class="ride-film__context"><p>${context}</p></div>
         <div class="ride-film__provenance">
           <div class="ride-film__description" id="ride-film-description">
             <p>${ru ? 'Кадры из фильма «1111», 2024 год.' : 'Scenes from the film “1111”, 2024.'}</p>
@@ -67,4 +70,11 @@ export function renderRideFilm(l, record, timing, version, toggleIcon, externalI
         </div>
       </footer>
     </article>`;
+  if (!disclosure) return film;
+  const preview = `<img src="${cover}" alt="" width="1280" height="720" loading="lazy">
+    <span class="ride-archive__copy"><strong>${title}</strong><span>${ru ? 'Та же трасса в Дубае · 1001 км' : 'The same course in Dubai · 1001 km'}</span></span>`;
+  return `<details class="ride-archive" data-linked-disclosure>
+    ${disclosure(preview)}
+    ${film}
+  </details>`;
 }

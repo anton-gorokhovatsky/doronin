@@ -118,7 +118,8 @@
   :root.text-enlarged .diary-index__link { grid-template-columns: minmax(0, 1fr) auto; }
   :root.text-enlarged .diary-index__link time { grid-column: 1 / -1; }
   :root.text-enlarged .diary-index__current { grid-column: 1; grid-row: 3; }
-  :root.text-enlarged .diary-index__link > .icon { grid-column: 2; grid-row: 3; }
+  :root.text-enlarged .diary-index__entry { grid-column: 1; }
+  :root.text-enlarged .diary-index__link > .icon { grid-column: 2; grid-row: 2; }
 }
 
 .disclosure-command {

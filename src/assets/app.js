@@ -870,11 +870,11 @@ if (eventStatus) {
                 segment.dataset.calendarEnd >= projectDate,
             )
           : null;
-      const shouldOpenCalendar =
-        calendarFixture === "open" ||
-        calendarPhase === "active" ||
-        calendarPhase === "finished" ||
-        calendarPhase === "near";
+      const coverageCalendar = calendarDetails.hasAttribute("data-coverage-calendar");
+      const linkedCalendarRow = document.getElementById(window.location.hash.slice(1));
+      const shouldOpenCalendar = calendarDetails.contains(linkedCalendarRow) ||
+        calendarFixture === "open" || (!coverageCalendar &&
+          ["active", "finished", "near"].includes(calendarPhase));
 
       document.body.dataset.calendarReady = String(calendarReady);
       if (calendarPhase !== previousCalendarPhase) calendarDetails.open = shouldOpenCalendar;
@@ -932,7 +932,9 @@ if (eventStatus) {
               : currentSegment.dataset.calendarLabel || "";
           }
           if (currentValue) {
-            currentValue.textContent = currentSegment.dataset.calendarValue || "";
+            currentValue.textContent = (coverageCalendar
+              ? currentSegment.dataset.calendarReading
+              : currentSegment.dataset.calendarValue) || "";
           }
         }
       }
@@ -950,14 +952,6 @@ if (eventStatus) {
   syncEventStatus();
 
   if (calendarDetails) {
-    const revealCalendarTarget = () => {
-      const targetId = window.location.hash.slice(1);
-      const target = targetId ? document.getElementById(targetId) : null;
-
-      if (target && calendarDetails.contains(target)) {
-        calendarDetails.open = true;
-      }
-    };
     let calendarOpenTracked = false;
 
     const calendarSummary = calendarDetails.querySelector("summary");
@@ -979,9 +973,43 @@ if (eventStatus) {
         });
       });
     });
-    window.addEventListener("hashchange", revealCalendarTarget);
-    revealCalendarTarget();
   }
+}
+
+function revealLinkedDisclosure() {
+  const target = document.getElementById(window.location.hash.slice(1));
+  const disclosure = target?.closest("details[data-linked-disclosure]");
+  if (!disclosure) return null;
+  if (!disclosure.open) {
+    disclosure.open = true;
+    requestAnimationFrame(() => target.scrollIntoView({
+      block: "start",
+      behavior: reducedMotion.matches ? "instant" : "smooth",
+    }));
+  }
+  return target;
+}
+window.addEventListener("hashchange", revealLinkedDisclosure);
+const initialDisclosureTarget = revealLinkedDisclosure();
+if (initialDisclosureTarget) {
+  const initialNavigation = new AbortController();
+  // Keep the entry visible as the hero and gallery above it acquire their layout.
+  const layoutObserver = new ResizeObserver(() => {
+    const targetTop = initialDisclosureTarget.getBoundingClientRect().top;
+    if (targetTop < 0 || targetTop >= window.innerHeight * 0.75) {
+      initialDisclosureTarget.scrollIntoView({ block: "start", behavior: "instant" });
+    }
+  });
+  const releaseInitialEntry = () => {
+    layoutObserver.disconnect();
+    initialNavigation.abort();
+  };
+  for (const event of ["pointerdown", "wheel", "keydown", "hashchange"]) {
+    window.addEventListener(event, releaseInitialEntry, {
+      once: true, passive: true, signal: initialNavigation.signal,
+    });
+  }
+  layoutObserver.observe(document.querySelector("main"));
 }
 
 for (const analyticsTarget of document.querySelectorAll(

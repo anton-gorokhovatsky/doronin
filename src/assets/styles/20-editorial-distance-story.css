@@ -2159,3 +2159,29 @@
   width: var(--icon-inline-size);
   height: var(--icon-inline-size);
 }
+
+.december-archive.section {
+  display: grid;
+  gap: var(--space-pair);
+  padding-block: 0 var(--space-group);
+}
+
+.december-archive h2 {
+  margin: 0;
+  font: 650 var(--type-copy)/1.35 var(--body);
+  text-transform: none;
+}
+
+.december-archive__days {
+  display: grid;
+  gap: var(--space-pair);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.december-archive__days > li > .text-link {
+  min-height: 2.75rem;
+  margin-block-start: 0;
+  text-transform: none;
+}

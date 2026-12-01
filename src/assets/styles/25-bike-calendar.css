@@ -96,6 +96,10 @@
   content: "";
 }
 
+.bike-calendar > .calendar-progress .distance-history {
+  margin-block-start: 0;
+}
+
 .calendar-current[hidden],
 .calendar-program__today[hidden],
 .calendar-progress:empty {
@@ -133,10 +137,33 @@
   font-weight: 650;
 }
 
-.calendar-current .icon {
+.calendar-current > a > .icon {
   width: 1rem;
   height: 1rem;
   align-self: center;
+}
+
+.calendar-current__content {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-pair);
+  min-inline-size: 0;
+}
+
+.calendar-current__reading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.4em 0.8em;
+  margin: 0;
+}
+
+.calendar-current__reading > strong { font-weight: 650; }
+
+.calendar-current .calendar-current__link {
+  min-height: 2.75rem;
+  margin-block-start: 0;
+  text-transform: none;
 }
 
 .calendar-program {
@@ -438,9 +465,8 @@
 :root.text-enlarged .calendar-program__columns { display: none; }
 
 :root.text-enlarged .calendar-program__cumulative {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
+  grid-template-columns: minmax(0, 1fr);
+  display: grid;
   gap: 0.3em;
 }
 

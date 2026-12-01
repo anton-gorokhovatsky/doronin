@@ -71,6 +71,8 @@ try {
         assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
         assert.deepEqual(errors,[]);
         await page.locator('#distance .section-heading').scrollIntoViewIfNeeded();
+        const rideDisclosure = page.locator('.ride-archive > summary');
+        if (await rideDisclosure.count()) await rideDisclosure.click();
         await page.locator('[data-ride-film]').scrollIntoViewIfNeeded();
         assert.equal(await page.locator('[data-ride-film]').evaluate(el=>el.tagName),'ARTICLE');
         assert(await page.locator('[data-film-map]').isVisible());

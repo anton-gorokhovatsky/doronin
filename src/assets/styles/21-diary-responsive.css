@@ -264,7 +264,10 @@
   }
 }
 
+.diary-story__distance { white-space: nowrap; }
+
 :root.text-enlarged .diary-story__heading h3 {
+  overflow-wrap: anywhere;
   hyphens: auto;
 }
 

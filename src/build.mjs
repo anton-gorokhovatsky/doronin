@@ -239,6 +239,7 @@ const locales = {
       stageGoalLabel: "Цель этапа",
       stageCompleteLabel: "Этап завершён",
       stageStoryLabel: "Фото и история дня",
+      projectIdentity: (distance, days) => `Виктор Доронин · ${distance} км за ${days} день`,
       activeLabel: "день из 31",
       finishedLabel: "Плановый период проекта завершён",
       latestUpdate: "Последнее подтверждённое обновление",
@@ -288,7 +289,7 @@ const locales = {
       calendarNearTitle: "План декабря",
       calendarNearMeta: "1–31 декабря",
       calendarActiveTitle: "Календарь прохождения",
-      calendarActiveMeta: "Текущий этап отмечен внутри",
+      calendarActiveMeta: "1–31 декабря",
       calendarFinishedTitle: "Архив плана декабря",
       calendarFinishedMeta:
         "Для сравнения с подтверждённым результатом",
@@ -590,6 +591,8 @@ const locales = {
       titleActive: "История идёт",
       titleFinished: "История продолжается",
       diaryCta: "Читать дневник",
+      episodeCta: "К последнему выпуску",
+      archiveCta: "Архив дней",
       afterCredits: "Дневник в Telegram",
       navLabel: "Навигация",
       contactLabel: "Связаться",
@@ -671,7 +674,8 @@ const locales = {
       stagePeaks: "Five special stages in December",
       stageGoalLabel: "Stage goal",
       stageCompleteLabel: "Stage complete",
-      stageStoryLabel: "Photos and the day’s story",
+      stageStoryLabel: "Photos and story",
+      projectIdentity: (distance, days) => `Victor Doronin · ${distance} km in ${days} days`,
       activeLabel: "day of 31",
       finishedLabel: "The scheduled project period has ended",
       latestUpdate: "Latest verified update",
@@ -720,7 +724,7 @@ const locales = {
       calendarNearTitle: "December plan",
       calendarNearMeta: "December 1–31",
       calendarActiveTitle: "Race calendar",
-      calendarActiveMeta: "The current planned stage is marked inside",
+      calendarActiveMeta: "December 1–31",
       calendarFinishedTitle: "December plan archive",
       calendarFinishedMeta: "For comparison with the verified result",
       currentStageLabel: "Current stage",
@@ -1021,6 +1025,8 @@ const locales = {
       titleActive: "The story is unfolding",
       titleFinished: "The story continues",
       diaryCta: "Read the diary",
+      episodeCta: "Latest episode",
+      archiveCta: "Daily archive",
       afterCredits: "Diary on Telegram",
       navLabel: "Navigation",
       contactLabel: "Get in touch",
@@ -1263,6 +1269,7 @@ function renderCalendarSegments(plan, l) {
           data-calendar-date="${escapeAttribute(typographText(calendarDate, l.lang))}"
           data-calendar-label="${escapeAttribute(typographText(label, l.lang))}"
           data-calendar-value="${escapeAttribute(typographText(calendarValue, l.lang))}"
+          data-calendar-reading="${escapeAttribute(typographText(completed ? l.hero.stageCompleteLabel : `${ru ? "По плану" : "Planned"} ${calendarValue}`, l.lang))}"
         >
           <div class="calendar-program__event">
             <div class="calendar-program__when">
@@ -1382,7 +1389,7 @@ function renderDisclosureCommand(label, { meta, labelAttributes = "", metaAttrib
 }
 
 function renderExternalLinkLabel(label) {
-  const tail = label.match(/\S+\s+\S+$/u)?.[0] || label;
+  const tail = label.match(/\S+$/u)?.[0] || label;
   const lead = label.slice(0, label.length - tail.length);
   return `<span><span class="text-link__label">${lead}</span><span class="text-link__tail"><span class="text-link__label">${tail}</span>${icons.external}</span></span>`;
 }
@@ -1601,8 +1608,14 @@ function renderDiaryGallery(entry, entryIndex, l) {
 }
 
 function renderDiaryEntries(entries, l) {
+  const titleDistance = new RegExp(
+    `(?<![\\p{L}\\d])\\d(?:[\\d,.\\u202f\\u00a0 ]*\\d)?\\s+${l.distance.totalUnit}(?!\\p{L})`,
+    "gu",
+  );
   return entries
     .map((entry, index) => {
+      const title = entry.title.replace(titleDistance, distance =>
+        `<wbr><span class="diary-story__distance">${distance}</span>`);
       const facts = entry.facts.length ? `<div class="diary__facts${entry.facts.length === 3 || entry.factsPlacement === "after-note" ? " diary__facts--summary" : ""}">
         ${renderMetrics(entry.facts, "diary__fact")}
       </div>` : "";
@@ -1616,7 +1629,7 @@ function renderDiaryEntries(entries, l) {
         >
           <header class="diary-story__heading">
             <time class="diary-story__date" datetime="${entry.date}">${entry.fullDateLabel}</time>
-            <h3 id="diary-entry-title-${entry.date}" data-author-copy>${entry.title}</h3>
+            <h3 id="diary-entry-title-${entry.date}" data-author-copy>${title}</h3>
           </header>
           ${renderDiaryGallery(entry, index, l)}
           <div class="diary__copy">
@@ -1708,7 +1721,7 @@ function renderAdventures(items, l) {
               <h3>${item.title}</h3>
               <p>${item.meta}</p>
             </div>
-            <span class="adventure-card__action"><span class="text-link__label">${l.adventures.watch}</span>${icons.external}</span>
+            <span class="adventure-card__action">${renderExternalLinkLabel(l.adventures.watch)}</span>
           </div>
         </a>`,
     )
@@ -1744,10 +1757,7 @@ function renderInterviews(items, l, startIndex = 0) {
               ${item.source}
             </p>
             <h3>${item.title}</h3>
-            <span class="interview-card__action">
-              <span class="text-link__label">${l.interviews.watch}</span>
-              ${icons.external}
-            </span>
+            <span class="interview-card__action">${renderExternalLinkLabel(l.interviews.watch)}</span>
           </div>
         </a>`;
       },
@@ -2012,10 +2022,10 @@ function typographHtml(html, lang) {
     .replace(/[ \t]+$/gm, "");
 }
 
-function renderHeroMedia(l, { birthday = false, firstStage = false } = {}) {
-  const video = firstStage ? `${firstStageAssets}/hero` : birthday ? "birthday-2026-film" : "hero-loop";
-  const version = firstStage ? firstStageVideoVersion : birthday ? birthdayVideoVersion : heroVideoVersion;
-  const poster = firstStage ? `${firstStageAssets}/hero-poster.jpg?v=${version}`
+function renderHeroMedia(l, { birthday = false, episode } = {}) {
+  const video = episode ? `${episode.heroAssets}/hero` : birthday ? "birthday-2026-film" : "hero-loop";
+  const version = episode ? episode.heroVersion : birthday ? birthdayVideoVersion : heroVideoVersion;
+  const poster = episode ? `${episode.heroAssets}/hero-poster.jpg?v=${version}`
     : birthday ? `birthday-2026-film.jpg?v=${version}` : "hero.jpg";
   return `<figure class="hero__media">
         <video
@@ -2070,19 +2080,23 @@ const savedFirstStage = Object.fromEntries(await Promise.all(
   }),
 ));
 
-function renderStageHeroContent(l, stage, dateLabel) {
+function renderStageHeroContent(l, stage, dateLabel, episode) {
   const date = dateLabel.replace(/\s(?=\d{4}$)/u, " <wbr>");
-  const result = firstStageRide.result;
-  const distance = formatProjectNumber(result?.distanceKm ?? stage.totalDistanceKm, l.lang);
+  const days = projectPlan.segments.reduce((total, segment) => total + segment.calendarDays, 0);
+  const identity = l.hero.projectIdentity(formatProjectNumber(projectPlan.targetDistanceKm, l.lang), days);
+  const result = episode.result;
+  const distance = formatProjectNumber(result?.distanceKm ?? stage.dailyDistanceKm ?? stage.totalDistanceKm, l.lang);
   const stageLabel = result ? l.hero.stageCompleteLabel : l.hero.stageGoalLabel;
-  return savedFirstStage[l.lang].opening
+  return episode.heroCopy[l.lang].opening
     .replace('class="start-hero__layout"', 'class="hero__content start-hero__layout"')
+    .replace(/(<p class="hero__kicker">[^]*?<\/p>)/u,
+      `<div class="start-hero__meta">$1<p class="start-hero__identity">${identity}</p></div>`)
     .replace('class="start-hero__today"', `class="start-hero__today"${result ? ' data-stage-complete' : ''}`)
     .replace(/<time datetime="[^"]+">[^<]*<\/time>/u,
-      `<time datetime="${stage.startDate}">${date}</time>`)
+      `<time datetime="${episode.date}">${date}</time>`)
     .replace(/(data-optical-leading="3">)\d+/u, `$1${distance}`)
     .replace(/(<span class="start-hero__planned">)[^<]+/u, `$1${stageLabel}`)
-    .replace(/href="#race-day-01">[^<]+/u, `href="#race-day-01" data-analytics-goal="diary_explore">${l.hero.stageStoryLabel}`)
+    .replace(/href="#race-day-\d{2}">[^<]+/u, `href="#${raceDayId(episode)}" data-analytics-goal="diary_explore"><span class="start-hero__cta-label">${l.hero.stageStoryLabel}</span>`)
     .replace(/<a class="stage-link" href="#distance"\s*>/u,
       '<a class="text-link stage-link" href="#distance" data-analytics-goal="project_explore">')
     .replace(' class="stage-link__label"', "")
@@ -2108,7 +2122,37 @@ const firstStagePhotos = [
   [7047, 1440, 960, "Группа велосипедистов едет вдоль дубайских высоток", "A group of cyclists rides past high-rises in Dubai"],
 ];
 
-function renderFirstStageEpisode(l) {
+const publishedRaceDays = [{
+  day: "01",
+  date: projectPlan.period.startDate,
+  title: { ru: "Первый этап", en: "First stage" },
+  result: firstStageRide.result,
+  heroAssets: firstStageAssets,
+  heroVersion: firstStageVideoVersion,
+  heroCopy: savedFirstStage,
+  render: renderFirstStageEpisode,
+}];
+
+function raceDayId(episode) {
+  return `race-day-${episode.day}`;
+}
+
+function renderRaceDayArchive(episodes, l) {
+  const latest = episodes.at(-1);
+  return `<section class="december-archive section section--light" id="december-archive" aria-labelledby="december-archive-title">
+    <h2 id="december-archive-title">${l.lang === "ru" ? "Выпуски декабря" : "December episodes"}</h2>
+    <ol class="december-archive__days">
+      ${[...episodes].reverse().map(episode => {
+        const label = `<time datetime="${episode.date}">${formatCalendarDate(episode.date, l.lang)}</time> · ${episode.title[l.lang]}`;
+        return episode === latest
+          ? `<li><a class="text-link text-link--dark" href="#${raceDayId(episode)}"><span class="text-link__label">${label}</span>${icons.up}</a></li>`
+          : `<li><details data-linked-disclosure>${renderDisclosureCommand(label)}${episode.render(l, episode, true)}</details></li>`;
+      }).join("")}
+    </ol>
+  </section>`;
+}
+
+function renderFirstStageEpisode(l, episode, archived = false) {
   const ru = l.lang === "ru";
   const { result, movingTime, averageSpeedKmh, elevationGainM } = firstStageRide;
   const { storyTitle, storyBody } = savedFirstStage[l.lang];
@@ -2163,15 +2207,15 @@ function renderFirstStageEpisode(l) {
       </div>
     </details>
   </section>` : "";
-  const date = projectPlan.period.startDate;
+  const { date, day } = episode;
   return renderCurrentDaySection({
-    lang: l.lang, day: "01", date, dateLabel: formatCalendarDate(date, l.lang),
+    lang: l.lang, day, date, dateLabel: formatCalendarDate(date, l.lang),
     mediaLabel: ru ? "Кадры первого этапа" : "Photos from the first stage",
     items: firstStagePhotos.map(([id, width, height, altRu, altEn]) => ({
       kind: "image", file: `ride-${id}.jpg`, width, height, ru: altRu, en: altEn,
     })),
     mediaRoot: `${l.assetBase}assets/${firstStageAssets}/`,
-    details, storyTitle, storyBody, source: result?.source.url, published: true,
+    details, storyTitle, storyBody, source: result?.source.url, published: true, archived,
   });
 }
 
@@ -2218,6 +2262,8 @@ function renderManifesto(l) {
 }
 
 function renderPage(l) {
+  const raceDays = shared.raceHomepageMode === "coverage" ? publishedRaceDays : [];
+  const latestRaceDay = raceDays.at(-1);
   const startDate = new Date(`${projectPlan.period.startDate}T12:00:00Z`);
   const startFormatter = new Intl.DateTimeFormat(l.lang, {
     day: "numeric", month: "long", year: "numeric", timeZone: "UTC",
@@ -2230,7 +2276,23 @@ function renderPage(l) {
   const startDateLabel = l.lang === "ru"
     ? `${startDay} ${startMonthYear}`
     : startFormatter.format(startDate);
-  const openingStage = shared.raceHomepageMode === "coverage" ? projectPlan.segments[0] : null;
+  const stageDateLabel = latestRaceDay && (latestRaceDay.date === projectPlan.period.startDate
+    ? startDateLabel
+    : startFormatter.format(new Date(`${latestRaceDay.date}T12:00:00Z`)));
+  const openingStage = latestRaceDay && projectPlan.segments.find(
+    segment => segment.startDate <= latestRaceDay.date && segment.endDate >= latestRaceDay.date,
+  );
+  const diaryIsPreparation = openingStage && l.diary.entries.every(entry => entry.date < projectPlan.period.startDate);
+  const navigation = diaryIsPreparation
+    ? l.nav.map(([href, label]) => [href, href === "#diary" ? l.hero.secondaryCta : label])
+    : l.nav;
+  const progress = `<div class="calendar-progress" data-distance-progress-slot="calendar">${renderDistanceHistory(l)}</div>`;
+  const currentCalendarReading = `<span data-calendar-current-date></span>
+    <strong data-calendar-current-title></strong>
+    <span data-calendar-current-value></span>`;
+  const footerAction = `<a class="site-footer__cta action-primary" href="${latestRaceDay ? `#${raceDayId(latestRaceDay)}` : "#diary"}" data-analytics-goal="diary_explore">
+    ${latestRaceDay ? l.footer.episodeCta : l.footer.diaryCta}${icons.up}
+  </a>`;
   const encodedSubject = encodeURIComponent(l.partners.mailSubject);
   const mailHref = `mailto:${shared.email}?subject=${encodedSubject}`;
   const statusForms = l.hero.beforeForms.map((form) => form.replaceAll('"', "&quot;"));
@@ -2355,7 +2417,7 @@ function renderPage(l) {
           </div>
           <div class="site-nav__navigation">
             <div class="site-nav__primary">
-              ${renderNav(l.nav, { track: true, assetBase: l.assetBase })}
+              ${renderNav(navigation, { track: true, assetBase: l.assetBase })}
             </div>
             ${renderMenuSettings(l)}
           </div>
@@ -2385,10 +2447,10 @@ function renderPage(l) {
 
   <main id="main">
     <section class="hero${openingStage ? " start-hero" : ""}" id="top" aria-labelledby="hero-title">
-      ${openingStage ? renderHeroMedia(l, { firstStage: true }) : `${renderHeroMedia(l)}${renderBirthdayGreeting(l)}`}
+      ${openingStage ? renderHeroMedia(l, { episode: latestRaceDay }) : `${renderHeroMedia(l)}${renderBirthdayGreeting(l)}`}
 
       <div class="hero__main">
-        ${openingStage ? renderStageHeroContent(l, openingStage, startDateLabel) : `<div class="hero__content">
+        ${openingStage ? renderStageHeroContent(l, openingStage, stageDateLabel, latestRaceDay) : `<div class="hero__content">
           <p class="hero__kicker"><time datetime="${shared.startDate}">${l.hero.kicker}</time></p>
           <h1 id="hero-title" class="hero__title">
             ${renderHeroLine(l.hero.lineOne)}
@@ -2463,7 +2525,7 @@ function renderPage(l) {
       </div>`}
     </section>
 
-    ${openingStage ? renderFirstStageEpisode(l) : ""}
+    ${latestRaceDay ? latestRaceDay.render(l, latestRaceDay) + renderRaceDayArchive(raceDays, l) : ""}
 
     <script type="application/json" id="project-updates-data">${JSON.stringify([
       ...l.diary.entries.map(entry => ({ id: `diary:${entry.date}`, kind: 'diary', href: `#diary-entry-${entry.date}`, date: entry.date, dateLabel: entry.fullDateLabel, title: entry.tabLabel.replaceAll('\n', ' ') })).reverse(),
@@ -2484,27 +2546,32 @@ function renderPage(l) {
         </div>
       </div>
       <div class="bike-calendar">
-        <ol class="calendar-poster" aria-label="${l.distance.specialSummary}">
+        ${openingStage ? "" : `<ol class="calendar-poster" aria-label="${l.distance.specialSummary}">
           ${renderSpecialSequence(projectPlan, l)}
-        </ol>
+        </ol>`}
         <aside class="calendar-current" data-calendar-current hidden>
           <p>${l.distance.currentStageLabel}</p>
-          <a href="#distance" data-calendar-current-link>
-            <span data-calendar-current-date></span>
-            <strong data-calendar-current-title></strong>
-            <span data-calendar-current-value></span>
+          ${openingStage ? `<div class="calendar-current__content">
+            <p class="calendar-current__reading">${currentCalendarReading}</p>
+            <a class="text-link text-link--dark calendar-current__link" href="#distance" data-calendar-current-link>
+              <span class="text-link__tail"><span class="text-link__label">${l.lang === "ru" ? "В календаре" : "In the calendar"}</span>${icons.down}</span>
+            </a>
+          </div>` : `<a href="#distance" data-calendar-current-link>
+            ${currentCalendarReading}
             ${icons.down}
-          </a>
+          </a>`}
         </aside>
+        ${openingStage ? progress : ""}
         <details
           class="bike-calendar__details calendar-program"
-          open
+          ${openingStage ? "data-coverage-calendar" : "open"}
           data-calendar-details
+          data-linked-disclosure
           data-calendar-ready="${String(projectPlan.unconfirmedFacts.length === 0)}"
           data-calendar-near-days="${shared.calendarNearStartDays}"
         >
-          ${renderDisclosureCommand(l.distance.calendarFarTitle, {
-            meta: l.distance.calendarFarMeta,
+          ${renderDisclosureCommand(openingStage ? l.distance.calendarActiveTitle : l.distance.calendarFarTitle, {
+            meta: openingStage ? l.distance.calendarActiveMeta : l.distance.calendarFarMeta,
             labelAttributes: ` data-calendar-phase-copy
               data-far="${escapeAttribute(l.distance.calendarFarTitle)}"
               data-near="${escapeAttribute(l.distance.calendarNearTitle)}"
@@ -2534,8 +2601,9 @@ function renderPage(l) {
           </div>
         </details>
       </div>
-      <div class="calendar-progress" data-distance-progress-slot="calendar">${renderDistanceHistory(l)}</div>
-      ${renderRideFilm(l, rideRecord, rideTiming, assetVersion, mediaIcons.toggle, icons.external)}
+      ${openingStage ? "" : progress}
+      ${renderRideFilm(l, rideRecord, rideTiming, assetVersion, mediaIcons.toggle, icons.external,
+        openingStage ? renderDisclosureCommand : null)}
     </section>
 
     ${openingStage ? renderManifesto(l) : ""}
@@ -2546,13 +2614,13 @@ function renderPage(l) {
           ${renderChapterLabel(l, "#diary", l.diary.eyebrow, true)}
         </div>
         <div class="diary-live__copy">
-          <h2
+          ${diaryIsPreparation ? `<h2 id="diary-title">${l.hero.secondaryCta}</h2>` : `<h2
             id="diary-title"
             data-phase-copy
             data-before="${escapeAttribute(l.diary.liveTitleBefore)}"
             data-active="${escapeAttribute(l.diary.liveTitleActive)}"
             data-finished="${escapeAttribute(l.diary.liveTitleFinished)}"
-          >${l.diary.liveTitleBefore}</h2>
+          >${l.diary.liveTitleBefore}</h2>`}
         </div>
       </header>
       <div class="diary-stories" data-diary-stories>
@@ -2762,15 +2830,16 @@ function renderPage(l) {
         >${l.footer.titleFallback}</span>
         <span data-footer-countdown data-optical-start aria-live="polite"><time datetime="${projectPlan.period.startDate}">${startDateLabel}</time></span>
       </h2>
-      <a class="site-footer__cta action-primary" href="#diary" data-analytics-goal="diary_explore">
-        ${l.footer.diaryCta}${icons.up}
-      </a>
+      ${latestRaceDay ? `<div class="site-footer__episodes">
+        ${footerAction}
+        <a class="text-link site-footer__archive" href="#december-archive"><span class="text-link__label">${l.footer.archiveCta}</span>${icons.up}</a>
+      </div>` : footerAction}
     </div>
 
     <div class="site-footer__directory">
       <nav class="site-footer__nav" aria-label="${l.footer.navLabel}">
         <p>${l.footer.navLabel}</p>
-        ${renderNav(l.nav)}
+        ${renderNav(navigation)}
       </nav>
 
       <div class="site-footer__utility">

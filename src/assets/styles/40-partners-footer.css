@@ -630,6 +630,18 @@
     color var(--duration-feedback) var(--ease-move);
 }
 
+.site-footer__episodes {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-pair);
+}
+
+.site-footer__archive {
+  min-height: 2.75rem;
+  margin-block-start: 0;
+  text-transform: none;
+}
+
 .site-footer__directory {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
@@ -651,7 +663,7 @@
     font-size: var(--type-display-footer);
   }
 
-  .site-footer__cta {
+  :is(.site-footer__cta, .site-footer__episodes) {
     grid-column: 9 / -1;
   }
 }
