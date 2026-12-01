@@ -2035,8 +2035,11 @@ function renderStageHeroContent(l, stage, dateLabel) {
     .replace(/<time datetime="[^"]+">[^<]*<\/time>/u,
       `<time datetime="${stage.startDate}">${date}</time>`)
     .replace(/(data-optical-leading="3">)\d+/u, `$1${formatProjectNumber(stage.totalDistanceKm, l.lang)}`)
-    .replace(/<div class="hero__actions">[\s\S]*?<\/div>/u,
-      `<div class="hero__actions"><a class="button button--primary action-primary" href="#distance" data-analytics-goal="project_explore">${l.hero.stageAction}${icons.down}</a></div>`);
+    .replace(/(<div class="hero__actions">)[\s\S]*?<a class="stage-link" href="#distance"\s*>/u,
+      '$1<a class="text-link stage-link" href="#distance" data-analytics-goal="project_explore">')
+    .replace(' class="stage-link__label"', "")
+    .replaceAll("stage-link__copy", "text-link__label")
+    .replace("stage-link__tail", "text-link__tail");
 }
 
 function renderBirthdayGreeting(l, diaryHref = "#diary") {

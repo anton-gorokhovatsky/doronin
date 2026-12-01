@@ -279,7 +279,7 @@ for (const [lang, path] of pages) {
           email: "Send an email",
           telegram: "Message on Telegram",
         };
-  const heroPlanAction = findAnchorByClass(html, "button--primary");
+  const heroPlanAction = findAnchorByClass(html, stageHomepage ? "stage-link" : "button--primary");
   const heroDiaryAction = findAnchorByClass(html, "hero__diary-link");
   const diaryTelegramAction = findAnchorByClass(
     html,
