@@ -1,4 +1,26 @@
 {
   "version": 2,
-  "entries": []
+  "entries": [
+    {
+      "version": 1,
+      "verified": true,
+      "updatedAt": "2026-12-01T11:33:00Z",
+      "distanceKm": 336.02,
+      "discipline": {
+        "ru": "Велосипед",
+        "en": "Cycling"
+      },
+      "note": {
+        "ru": "Первый этап завершён",
+        "en": "First stage complete"
+      },
+      "source": {
+        "label": {
+          "ru": "Заезд в Strava",
+          "en": "Ride on Strava"
+        },
+        "url": "https://www.strava.com/activities/21187063000"
+      }
+    }
+  ]
 }

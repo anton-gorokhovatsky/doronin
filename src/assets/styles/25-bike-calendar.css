@@ -1,4 +1,73 @@
 /* The poster announces the five special rides; the program keeps every date. */
+.stage-episode {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--space-heading) var(--layout-column-gap);
+}
+
+.stage-episode__narrative {
+  grid-area: 1 / 1;
+  min-width: 0;
+  max-width: 100%;
+}
+.stage-episode__media {
+  grid-area: 1 / 2;
+  justify-self: end;
+  width: min(100%, 31rem);
+}
+
+.stage-episode__photos-title {
+  margin: 0 0 var(--space-stack);
+  font: 650 var(--type-copy-lead)/1.3 var(--body);
+}
+
+.stage-episode .stage-story h2 {
+  margin: 0 0 var(--space-stack);
+  font: 600 var(--type-copy-title)/1.2 var(--body);
+}
+
+.stage-episode__result { margin-bottom: var(--space-group); }
+.stage-episode__eyebrow,
+.stage-episode__stats {
+  margin: 0 0 var(--space-pair);
+  color: var(--text-editorial-muted);
+  font-size: var(--type-service);
+}
+
+.stage-episode__distance {
+  margin: 0 0 var(--space-pair);
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.stage-episode__distance strong {
+  display: inline-block;
+  font: 700 var(--type-number-proof)/1.1 var(--display);
+}
+
+.stage-episode .stage-episode__source {
+  margin-block-start: var(--space-pair);
+  text-transform: none;
+}
+
+.stage-episode .stage-story__body { max-width: var(--measure-copy); }
+.stage-episode .stage-story__body p { margin: 0 0 var(--space-stack); }
+.stage-episode .diary__media img { filter: none; }
+.stage-episode .diary__media::after { content: none; }
+.stage-episode :is(.diary-media__kind, .diary-media__tab-kind, .diary-media__tab-index) { display: none; }
+
+:root.text-enlarged .stage-episode { grid-template-columns: minmax(0, 1fr); }
+:root.text-enlarged .stage-episode > div { grid-area: auto; justify-self: start; }
+:root.text-enlarged .stage-episode__distance strong { font-size: min(var(--type-number-proof), 13vw); }
+:root.text-enlarged .stage-episode .diary-media__status { flex-wrap: wrap; }
+:root.text-enlarged .stage-episode .diary-media__position { flex-wrap: nowrap; }
+
+@media (max-width: 760px) {
+  .stage-episode { grid-template-columns: minmax(0, 1fr); }
+  .stage-episode > div { grid-area: auto; justify-self: start; }
+}
+
 .distance .section-heading {
   margin-bottom: clamp(2rem, calc(1rem + 3vw), 4rem);
 }

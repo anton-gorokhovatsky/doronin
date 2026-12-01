@@ -24,18 +24,6 @@
 
 .start-hero .hero__main { display: contents; min-height: 0; }
 
-.start-hero .hero__media picture,
-.start-hero .hero__media img {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-.start-hero .hero__media img {
-  object-fit: cover;
-  object-position: 50% 44%;
-}
-
 .start-hero :is(.hero__media, .hero__veil) {
   inset: 0;
   height: auto;
@@ -80,7 +68,13 @@
 .start-hero__measure { display: inline-flex; align-items: baseline; font: 600 var(--type-copy-lead)/1.2 var(--body); white-space: nowrap; }
 .start-hero__measure > [data-optical-start] { display: inline-block; font: 700 var(--type-number-stage)/0.92 var(--display); }
 .start-hero__planned { display: block; margin: 0 0 var(--space-pair); font: 450 var(--type-service-strong)/1.4 var(--body); }
-.start-hero .hero__actions { margin: var(--space-stack) 0 0; }
+.start-hero .hero__actions {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-pair);
+  margin: var(--space-stack) 0 0;
+}
+.start-hero .hero__actions .button { width: auto; min-width: 0; max-width: 100%; }
 .start-hero .stage-link { opacity: 1; }
 .start-hero .text-link__tail { align-items: center; gap: 0.5cap; }
 .start-hero .text-link__tail > .text-link__label { text-box: trim-both cap alphabetic; }
@@ -145,10 +139,10 @@
 }
 
 @media (max-width: 640px) {
-  .start-hero .hero__media img { object-position: 68% 50%; }
   .start-hero .hero__veil,
   :root[data-dubai-light] .start-hero .hero__veil {
-    background: linear-gradient(0deg, rgb(2 16 12 / 0.38), transparent 70%),
+    background: linear-gradient(180deg, rgb(2 16 12 / 0.5), transparent 24%),
+      linear-gradient(0deg, rgb(2 16 12 / 0.38), transparent 70%),
       var(--dubai-shaded-light, transparent), var(--hero-veil-mobile);
   }
   .start-hero .hero__content { padding-top: max(15rem, 32svh); }
@@ -177,6 +171,12 @@
   object-fit: cover;
   object-position: 60% 50%;
   filter: var(--hero-media-grade);
+}
+
+.start-hero .hero__media video { object-position: 50% 20%; }
+
+@media (max-width: 640px) {
+  .start-hero .hero__media video { object-position: 34% center; }
 }
 
 .hero__veil {

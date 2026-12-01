@@ -105,6 +105,13 @@ const heroVideoVersion = createHash("sha256")
   .update(await readFile(resolve(assetSource, "hero-loop-mobile.mp4")))
   .digest("hex")
   .slice(0, 10);
+const firstStageAssets = "december-day-01";
+const firstStageVideoVersion = createHash("sha256")
+  .update(await readFile(resolve(assetSource, firstStageAssets, "hero.mp4")))
+  .update(await readFile(resolve(assetSource, firstStageAssets, "hero-mobile.mp4")))
+  .update(await readFile(resolve(assetSource, firstStageAssets, "hero-poster.jpg")))
+  .digest("hex")
+  .slice(0, 10);
 const birthdayVideoVersion = createHash("sha256")
   .update(await readFile(resolve(assetSource, "birthday-2026-film.mp4")))
   .update(await readFile(resolve(assetSource, "birthday-2026-film-mobile.mp4")))
@@ -220,7 +227,7 @@ const locales = {
       startedLabel: "Витя вышел на старт!",
       stageAction: "Этапы челленджа",
       stagePeaks: "Пять специальных этапов декабря",
-      stageImageAlt: "Группа велосипедистов едет мимо дубайских высоток",
+      stageGoalLabel: "Цель этапа",
       activeLabel: "день из 31",
       finishedLabel: "Плановый период проекта завершён",
       latestUpdate: "Последнее подтверждённое обновление",
@@ -651,7 +658,7 @@ const locales = {
       startedLabel: "Victor has started!",
       stageAction: "Challenge stages",
       stagePeaks: "Five special stages in December",
-      stageImageAlt: "A group of cyclists rides past high-rise buildings in Dubai",
+      stageGoalLabel: "Stage goal",
       activeLabel: "day of 31",
       finishedLabel: "The scheduled project period has ended",
       latestUpdate: "Latest verified update",
@@ -1034,10 +1041,9 @@ const locales = {
 
 // Menu-only film stills come from the project folder supplied by the client;
 // section media below keeps its own editorial crop and loading contract.
-const stageHeroImages = { desktop: "december-start-desktop.jpg", mobile: "december-start-mobile.jpg" };
 const navigationPreviews = {
   "#top": shared.raceHomepageMode === "coverage"
-    ? { file: stageHeroImages.mobile, position: "50% 44%", mobilePosition: "68% 50%" }
+    ? { file: `${firstStageAssets}/hero-poster.jpg`, position: "42% 26%", mobilePosition: "36% 50%" }
     : { file: "hero.jpg", position: "50% 50%" },
   "#diary": { file: "diary-2026-03-10.jpg", position: "50% 100%", mobilePosition: "50% 70%" },
   "#distance": { file: "nav-adventures-film.jpg", position: "57% 50%" },
@@ -1167,7 +1173,7 @@ const mediaIcons = {
 };
 
 function formatProjectNumber(value, lang) {
-  if (value < 10000) return String(value);
+  if (value < 10000) return lang === "ru" ? String(value).replace(".", ",") : String(value);
   return new Intl.NumberFormat(lang === "ru" ? "ru-RU" : "en-US").format(value);
 }
 
@@ -1388,7 +1394,7 @@ function renderDiaryIndex(l) {
   </details>`;
 }
 
-function renderDiaryGallery(entry, entryIndex, l) {
+function renderDiaryGallery(entry, entryIndex, l, galleryLabel = l.diary.mediaGalleryLabel) {
   const hasMultipleMedia = entry.media.length > 1;
   const activeMediaIndex = entry.featuredMedia;
   const activeMedia = entry.media[activeMediaIndex];
@@ -1477,7 +1483,7 @@ function renderDiaryGallery(entry, entryIndex, l) {
             .replace("{total}", String(entry.media.length))
             .replace("{label}", activeMedia.statusLabel)}</span>
           <div class="diary-media__controls" role="group" aria-label="${escapeAttribute(
-            l.diary.mediaGalleryLabel,
+            galleryLabel,
           )}">
             <button
               type="button"
@@ -1496,7 +1502,7 @@ function renderDiaryGallery(entry, entryIndex, l) {
         <div
           class="diary-media__rail"
           role="tablist"
-          aria-label="${escapeAttribute(l.diary.mediaGalleryLabel)}"
+          aria-label="${escapeAttribute(galleryLabel)}"
           data-diary-media-tabs
         >
           ${entry.media
@@ -1552,7 +1558,7 @@ function renderDiaryGallery(entry, entryIndex, l) {
       <figure
         class="diary__media diary__media--${entry.mediaKind}"
         style="--diary-media-aspect:${entry.mediaAspect || activeMedia.aspect}"
-        aria-label="${escapeAttribute(l.diary.mediaGalleryLabel)}"
+        aria-label="${escapeAttribute(galleryLabel)}"
       >
         ${mediaPanels}
       </figure>
@@ -1972,7 +1978,11 @@ function typographHtml(html, lang) {
     .replace(/[ \t]+$/gm, "");
 }
 
-function renderHeroMedia(l, birthday = false) {
+function renderHeroMedia(l, { birthday = false, firstStage = false } = {}) {
+  const video = firstStage ? `${firstStageAssets}/hero` : birthday ? "birthday-2026-film" : "hero-loop";
+  const version = firstStage ? firstStageVideoVersion : birthday ? birthdayVideoVersion : heroVideoVersion;
+  const poster = firstStage ? `${firstStageAssets}/hero-poster.jpg?v=${version}`
+    : birthday ? `birthday-2026-film.jpg?v=${version}` : "hero.jpg";
   return `<figure class="hero__media">
         <video
           data-hero-video
@@ -1980,12 +1990,12 @@ function renderHeroMedia(l, birthday = false) {
           loop
           playsinline
           preload="metadata"
-          poster="${l.assetBase}assets/${birthday ? `birthday-2026-film.jpg?v=${birthdayVideoVersion}` : "hero.jpg"}"
+          poster="${l.assetBase}assets/${poster}"
           data-birthday-poster="${l.assetBase}assets/birthday-2026-film.jpg?v=${birthdayVideoVersion}"
           aria-hidden="true"
         >
-          <source src="${l.assetBase}assets/${birthday ? "birthday-2026-film-mobile" : "hero-loop-mobile"}.mp4?v=${birthday ? birthdayVideoVersion : heroVideoVersion}" data-birthday-src="${l.assetBase}assets/birthday-2026-film-mobile.mp4?v=${birthdayVideoVersion}" type="video/mp4" media="(max-width: 640px)">
-          <source src="${l.assetBase}assets/${birthday ? "birthday-2026-film" : "hero-loop"}.mp4?v=${birthday ? birthdayVideoVersion : heroVideoVersion}" data-birthday-src="${l.assetBase}assets/birthday-2026-film.mp4?v=${birthdayVideoVersion}" type="video/mp4">
+          <source src="${l.assetBase}assets/${video}-mobile.mp4?v=${version}" data-birthday-src="${l.assetBase}assets/birthday-2026-film-mobile.mp4?v=${birthdayVideoVersion}" type="video/mp4" media="(max-width: 640px)">
+          <source src="${l.assetBase}assets/${video}.mp4?v=${version}" data-birthday-src="${l.assetBase}assets/birthday-2026-film.mp4?v=${birthdayVideoVersion}" type="video/mp4">
         </video>
       </figure>
       <div class="hero__veil" aria-hidden="true"></div>
@@ -2005,41 +2015,90 @@ function renderHeroMedia(l, birthday = false) {
       </div>`;
 }
 
-function renderStageHeroMedia(l) {
-  return `<figure class="hero__media">
-        <picture>
-          <source media="(max-width: 640px)" srcset="${l.assetBase}assets/${stageHeroImages.mobile}">
-          <img src="${l.assetBase}assets/${stageHeroImages.desktop}" width="2000" height="3000"
-            alt="${l.hero.stageImageAlt}" fetchpriority="high">
-        </picture>
-      </figure>
-      <div class="hero__veil" aria-hidden="true"></div>`;
-}
-
 const savedStageRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../public-previews/december/december-1-saved");
-const savedStageOpenings = Object.fromEntries(await Promise.all(
+const savedFirstStage = Object.fromEntries(await Promise.all(
   Object.keys(locales).map(async (lang) => {
     const file = lang === "en" ? "en/december-1.html" : "december-1.html";
     const saved = await readFile(resolve(savedStageRoot, file), "utf8");
     const start = saved.indexOf('<div class="start-hero__layout">');
     const end = saved.indexOf('<div\n          class="event-status"', start);
-    if (start < 0 || end < 0) throw new Error(`Missing saved first-stage opening for ${lang}.`);
-    return [lang, saved.slice(start, end)];
+    const storyStart = saved.indexOf('<div class="stage-story" id="life-story-01">');
+    const storyEnd = saved.indexOf('</div></div></div></section>', storyStart);
+    if ([start, end, storyStart, storyEnd].some(position => position < 0)) {
+      throw new Error(`Missing saved first-stage content for ${lang}.`);
+    }
+    return [lang, {
+      opening: saved.slice(start, end),
+      story: saved.slice(storyStart, storyEnd + '</div></div>'.length)
+        .replace('<h2 ', '<h2 data-author-copy ')
+        .replaceAll('<p>', '<p data-author-copy>'),
+    }];
   }),
 ));
 
 function renderStageHeroContent(l, stage, dateLabel) {
   const date = dateLabel.replace(/\s(?=\d{4}$)/u, " <wbr>");
-  return savedStageOpenings[l.lang]
+  return savedFirstStage[l.lang].opening
     .replace('class="start-hero__layout"', 'class="hero__content start-hero__layout"')
     .replace(/<time datetime="[^"]+">[^<]*<\/time>/u,
       `<time datetime="${stage.startDate}">${date}</time>`)
     .replace(/(data-optical-leading="3">)\d+/u, `$1${formatProjectNumber(stage.totalDistanceKm, l.lang)}`)
-    .replace(/(<div class="hero__actions">)[\s\S]*?<a class="stage-link" href="#distance"\s*>/u,
-      '$1<a class="text-link stage-link" href="#distance" data-analytics-goal="project_explore">')
+    .replace(/(<span class="start-hero__planned">)[^<]+/u, `$1${l.hero.stageGoalLabel}`)
+    .replace('href="#race-day-01"', 'href="#race-day-01" data-analytics-goal="diary_explore"')
+    .replace(/<a class="stage-link" href="#distance"\s*>/u,
+      '<a class="text-link stage-link" href="#distance" data-analytics-goal="project_explore">')
     .replace(' class="stage-link__label"', "")
     .replaceAll("stage-link__copy", "text-link__label")
     .replace("stage-link__tail", "text-link__tail");
+}
+
+const firstStageRideUrl = "https://www.strava.com/activities/21187063000";
+const firstStagePhotos = [
+  [7064, 960, 1440, "Виктор в белом шлеме стоит рядом с велосипедом", "Victor in a white helmet stands beside his bike"],
+  [7060, 960, 1440, "Виктор в белой майке 11 111 на фоне высоток", "Victor in a white 11 111 jersey with high-rises behind him"],
+  [7057, 960, 1440, "Виктор держит спортивное питание", "Victor holding ride nutrition"],
+  [7047, 1440, 960, "Группа велосипедистов едет вдоль дубайских высоток", "A group of cyclists rides past high-rises in Dubai"],
+];
+
+function renderFirstStageEpisode(l) {
+  const ru = l.lang === "ru";
+  const photo = ru ? "Фото" : "Photo";
+  const galleryLabel = ru ? "Кадры первого этапа" : "Photos from the first stage";
+  const result = projectHistory.entries.find(entry => entry.source.url === firstStageRideUrl);
+  if (!result) throw new Error("Missing first-stage Strava result.");
+  const gallery = {
+    date: projectPlan.period.startDate,
+    featuredMedia: 0,
+    mediaKind: "mixed",
+    mediaAspect: "2 / 3",
+    media: firstStagePhotos.map(([id, width, height, altRu, altEn], index) => ({
+      src: `${firstStageAssets}/ride-${id}.jpg`,
+      kind: "image",
+      alt: ru ? altRu : altEn,
+      width,
+      height,
+      kindLabel: photo,
+      statusLabel: photo,
+      tabLabel: `${photo} ${index + 1}`,
+    })),
+  };
+  return `
+    <section class="section section--light stage-episode" id="race-day-01" aria-labelledby="life-story-title">
+      <div class="stage-episode__media">
+        <h2 class="stage-episode__photos-title">${galleryLabel}</h2>
+        ${renderDiaryGallery(gallery, 1, l, galleryLabel)}
+      </div>
+      <div class="stage-episode__narrative">
+        <div class="stage-episode__result">
+          <p class="stage-episode__eyebrow"><time datetime="${projectPlan.period.startDate}">${formatCalendarDate(projectPlan.period.startDate, l.lang)}</time> · ${ru ? "Первый этап завершён" : "First stage complete"}</p>
+          <p class="stage-episode__distance"><strong data-optical-start>${formatProjectNumber(result.distanceKm, l.lang)}</strong> ${l.distance.totalUnit}</p>
+          <p class="stage-episode__stats">${ru ? "9:00:42 в движении · 37,3 км/ч в среднем" : "9:00:42 moving time · 37.3 km/h average"}</p>
+          <a class="text-link text-link--dark stage-episode__source" href="${result.source.url}" target="_blank" rel="noopener noreferrer">${renderExternalLinkLabel(result.source.label[l.lang])}</a>
+        </div>
+        <p class="stage-episode__eyebrow">${ru ? "Из жизни Виктора" : "From Victor’s life"}</p>
+        ${savedFirstStage[l.lang].story}
+      </div>
+    </section>`;
 }
 
 function renderBirthdayGreeting(l, diaryHref = "#diary") {
@@ -2251,7 +2310,7 @@ function renderPage(l) {
 
   <main id="main">
     <section class="hero${openingStage ? " start-hero" : ""}" id="top" aria-labelledby="hero-title">
-      ${openingStage ? renderStageHeroMedia(l) : `${renderHeroMedia(l)}${renderBirthdayGreeting(l)}`}
+      ${openingStage ? renderHeroMedia(l, { firstStage: true }) : `${renderHeroMedia(l)}${renderBirthdayGreeting(l)}`}
 
       <div class="hero__main">
         ${openingStage ? renderStageHeroContent(l, openingStage, startDateLabel) : `<div class="hero__content">
@@ -2328,6 +2387,8 @@ function renderPage(l) {
         ${renderHeroPeaks(projectPlan, l)}
       </div>`}
     </section>
+
+    ${openingStage ? renderFirstStageEpisode(l) : ""}
 
     <script type="application/json" id="project-updates-data">${JSON.stringify([
       ...l.diary.entries.map(entry => ({ id: `diary:${entry.date}`, kind: 'diary', href: `#diary-entry-${entry.date}`, date: entry.date, dateLabel: entry.fullDateLabel, title: entry.tabLabel.replaceAll('\n', ' ') })).reverse(),
@@ -2837,7 +2898,7 @@ function renderBirthdayPage(l) {
   </header>
   <main id="main">
     <section class="hero" id="top" aria-labelledby="birthday-title">
-      ${renderHeroMedia(l, true)}
+      ${renderHeroMedia(l, { birthday: true })}
       ${renderBirthdayGreeting(l, `${homeHref}#diary`)}
     </section>
   </main>
