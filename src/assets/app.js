@@ -990,14 +990,15 @@ function revealLinkedDisclosure() {
   return target;
 }
 window.addEventListener("hashchange", revealLinkedDisclosure);
-const initialDisclosureTarget = revealLinkedDisclosure();
-if (initialDisclosureTarget) {
+const initialLinkedTarget = revealLinkedDisclosure() ??
+  (window.location.hash === "#december-archive" ? document.getElementById("december-archive") : null);
+if (initialLinkedTarget) {
   const initialNavigation = new AbortController();
   // Keep the entry visible as the hero and gallery above it acquire their layout.
   const layoutObserver = new ResizeObserver(() => {
-    const targetTop = initialDisclosureTarget.getBoundingClientRect().top;
+    const targetTop = initialLinkedTarget.getBoundingClientRect().top;
     if (targetTop < 0 || targetTop >= window.innerHeight * 0.75) {
-      initialDisclosureTarget.scrollIntoView({ block: "start", behavior: "instant" });
+      initialLinkedTarget.scrollIntoView({ block: "start", behavior: "instant" });
     }
   });
   const releaseInitialEntry = () => {

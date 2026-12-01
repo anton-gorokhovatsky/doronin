@@ -293,6 +293,7 @@ const locales = {
       calendarFinishedTitle: "Архив плана декабря",
       calendarFinishedMeta:
         "Для сравнения с подтверждённым результатом",
+      pastDays: "Прошедшие дни",
       currentStageLabel: "Текущий этап",
       todayLabel: "Сегодня",
       formulaLabel: "7336 плюс 3775 равно 11 111 километров",
@@ -591,8 +592,6 @@ const locales = {
       titleActive: "История идёт",
       titleFinished: "История продолжается",
       diaryCta: "Читать дневник",
-      episodeCta: "К последнему выпуску",
-      archiveCta: "Архив дней",
       afterCredits: "Дневник в Telegram",
       navLabel: "Навигация",
       contactLabel: "Связаться",
@@ -727,6 +726,7 @@ const locales = {
       calendarActiveMeta: "December 1–31",
       calendarFinishedTitle: "December plan archive",
       calendarFinishedMeta: "For comparison with the verified result",
+      pastDays: "Previous days",
       currentStageLabel: "Current stage",
       todayLabel: "Today",
       formulaLabel: "7336 plus 3775 equals 11,111 kilometres",
@@ -1025,8 +1025,6 @@ const locales = {
       titleActive: "The story is unfolding",
       titleFinished: "The story continues",
       diaryCta: "Read the diary",
-      episodeCta: "Latest episode",
-      archiveCta: "Daily archive",
       afterCredits: "Diary on Telegram",
       navLabel: "Navigation",
       contactLabel: "Get in touch",
@@ -1229,13 +1227,14 @@ function formatCalendarRange(segment, lang) {
   return `${formatCalendarDate(segment.startDate, lang)}–${formatCalendarDate(segment.endDate, lang)}`;
 }
 
-function renderCalendarSegments(plan, l) {
+function renderCalendarSegments(plan, l, latestRaceDay) {
+  const firstRaceDay = latestRaceDay && publishedRaceDays[0];
   let cumulativeDistance = 0;
 
   return plan.segments
     .map((segment, index) => {
       cumulativeDistance += segment.totalDistanceKm;
-      const completed = index === 0 && shared.raceHomepageMode === "coverage" ? firstStageRide.result : null;
+      const completed = index === 0 ? firstRaceDay?.result : null;
       const value = formatProjectNumber(completed?.distanceKm ?? (segment.kind === "base" ? segment.dailyDistanceKm : segment.totalDistanceKm), l.lang);
       const cumulative = formatProjectNumber(cumulativeDistance, l.lang);
       const label = segment.kind === "special" ? l.distance.specialLabel : l.distance.baseLabel;
@@ -1248,7 +1247,7 @@ function renderCalendarSegments(plan, l) {
       const recordedRide = completed ? `<div class="calendar-program__result">
         <div class="calendar-program__result-heading">
           <p class="calendar-program__name">${ru ? "Пройдено" : "Distance ridden"}</p>
-          <a class="text-link text-link--dark calendar-program__ride-link" href="#race-day-01"><span class="text-link__label">${ru ? "Итоги этапа" : "Stage results"}</span>${icons.up}</a>
+          <a class="text-link text-link--dark calendar-program__ride-link" href="#${raceDayId(firstRaceDay)}"><span class="text-link__tail"><span class="text-link__label">${ru ? "Итоги этапа" : "Stage results"}</span>${firstRaceDay === latestRaceDay ? icons.up : icons.down}</span></a>
         </div>
         ${distance}
         <p class="calendar-program__ride-stats">
@@ -2137,19 +2136,16 @@ function raceDayId(episode) {
   return `race-day-${episode.day}`;
 }
 
-function renderRaceDayArchive(episodes, l) {
-  const latest = episodes.at(-1);
-  return `<section class="december-archive section section--light" id="december-archive" aria-labelledby="december-archive-title">
-    <h2 id="december-archive-title">${l.lang === "ru" ? "Выпуски декабря" : "December episodes"}</h2>
-    <ol class="december-archive__days">
-      ${[...episodes].reverse().map(episode => {
+function renderPastDays(days, l) {
+  return `<div class="calendar-past-days" id="december-archive" role="group" aria-labelledby="december-archive-title">
+    <p id="december-archive-title">${l.distance.pastDays}</p>
+    <ol>
+      ${[...days].reverse().map(episode => {
         const label = `<time datetime="${episode.date}">${formatCalendarDate(episode.date, l.lang)}</time> · ${episode.title[l.lang]}`;
-        return episode === latest
-          ? `<li><a class="text-link text-link--dark" href="#${raceDayId(episode)}"><span class="text-link__label">${label}</span>${icons.up}</a></li>`
-          : `<li><details data-linked-disclosure>${renderDisclosureCommand(label)}${episode.render(l, episode, true)}</details></li>`;
+        return `<li><details data-linked-disclosure>${renderDisclosureCommand(label)}${episode.render(l, episode, true)}</details></li>`;
       }).join("")}
     </ol>
-  </section>`;
+  </div>`;
 }
 
 function renderFirstStageEpisode(l, episode, archived = false) {
@@ -2213,6 +2209,7 @@ function renderFirstStageEpisode(l, episode, archived = false) {
     mediaLabel: ru ? "Кадры первого этапа" : "Photos from the first stage",
     items: firstStagePhotos.map(([id, width, height, altRu, altEn]) => ({
       kind: "image", file: `ride-${id}.jpg`, width, height, ru: altRu, en: altEn,
+      preview: `ride-${id}-preview.webp`,
     })),
     mediaRoot: `${l.assetBase}assets/${firstStageAssets}/`,
     details, storyTitle, storyBody, source: result?.source.url, published: true, archived,
@@ -2264,6 +2261,7 @@ function renderManifesto(l) {
 function renderPage(l) {
   const raceDays = shared.raceHomepageMode === "coverage" ? publishedRaceDays : [];
   const latestRaceDay = raceDays.at(-1);
+  const pastDays = raceDays.slice(0, -1);
   const startDate = new Date(`${projectPlan.period.startDate}T12:00:00Z`);
   const startFormatter = new Intl.DateTimeFormat(l.lang, {
     day: "numeric", month: "long", year: "numeric", timeZone: "UTC",
@@ -2291,7 +2289,7 @@ function renderPage(l) {
     <strong data-calendar-current-title></strong>
     <span data-calendar-current-value></span>`;
   const footerAction = `<a class="site-footer__cta action-primary" href="${latestRaceDay ? `#${raceDayId(latestRaceDay)}` : "#diary"}" data-analytics-goal="diary_explore">
-    ${latestRaceDay ? l.footer.episodeCta : l.footer.diaryCta}${icons.up}
+    ${latestRaceDay ? l.hero.stageStoryLabel : l.footer.diaryCta}${icons.up}
   </a>`;
   const encodedSubject = encodeURIComponent(l.partners.mailSubject);
   const mailHref = `mailto:${shared.email}?subject=${encodedSubject}`;
@@ -2525,7 +2523,7 @@ function renderPage(l) {
       </div>`}
     </section>
 
-    ${latestRaceDay ? latestRaceDay.render(l, latestRaceDay) + renderRaceDayArchive(raceDays, l) : ""}
+    ${latestRaceDay ? latestRaceDay.render(l, latestRaceDay) : ""}
 
     <script type="application/json" id="project-updates-data">${JSON.stringify([
       ...l.diary.entries.map(entry => ({ id: `diary:${entry.date}`, kind: 'diary', href: `#diary-entry-${entry.date}`, date: entry.date, dateLabel: entry.fullDateLabel, title: entry.tabLabel.replaceAll('\n', ' ') })).reverse(),
@@ -2545,7 +2543,7 @@ function renderPage(l) {
           </a>
         </div>
       </div>
-      <div class="bike-calendar">
+      <div class="bike-calendar"${latestRaceDay && !pastDays.length ? ' id="december-archive"' : ""}>
         ${openingStage ? "" : `<ol class="calendar-poster" aria-label="${l.distance.specialSummary}">
           ${renderSpecialSequence(projectPlan, l)}
         </ol>`}
@@ -2596,10 +2594,11 @@ function renderPage(l) {
                 <span>${l.distance.calendarDistanceColumn}</span>
                 <span>${l.distance.calendarTotalColumn}</span>
               </div>
-              ${renderCalendarSegments(projectPlan, l)}
+              ${renderCalendarSegments(projectPlan, l, latestRaceDay)}
             </div>
           </div>
         </details>
+        ${pastDays.length ? renderPastDays(pastDays, l) : ""}
       </div>
       ${openingStage ? "" : progress}
       ${renderRideFilm(l, rideRecord, rideTiming, assetVersion, mediaIcons.toggle, icons.external,
@@ -2830,9 +2829,9 @@ function renderPage(l) {
         >${l.footer.titleFallback}</span>
         <span data-footer-countdown data-optical-start aria-live="polite"><time datetime="${projectPlan.period.startDate}">${startDateLabel}</time></span>
       </h2>
-      ${latestRaceDay ? `<div class="site-footer__episodes">
+      ${pastDays.length ? `<div class="site-footer__episodes">
         ${footerAction}
-        <a class="text-link site-footer__archive" href="#december-archive"><span class="text-link__label">${l.footer.archiveCta}</span>${icons.up}</a>
+        <a class="text-link site-footer__archive" href="#december-archive"><span class="text-link__tail"><span class="text-link__label">${l.distance.pastDays}</span>${icons.up}</span></a>
       </div>` : footerAction}
     </div>
 

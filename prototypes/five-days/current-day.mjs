@@ -62,14 +62,19 @@ export function renderCurrentDaySection({
   const suffix = published && day !== "01" ? `-${day}` : "";
   const dayTitleId = `lab-day-title${suffix}`;
   const storyTitleId = published ? `life-story-title${suffix}` : 'lab-story-title';
-  const frames = items.map((item,index)=>`<figure class="lab-frame" data-lab-index="${index}" data-ratio="${item.width/item.height}" data-kind="${item.kind}">
+  const frames = items.map((item, index) => {
+    const firstPreview = item.preview && !archived && index === 0;
+    const loading = !firstPreview && (archived || item.preview) ? ' loading="lazy"' : '';
+    const priority = firstPreview ? ' fetchpriority="high"' : '';
+    return `<figure class="lab-frame" data-lab-index="${index}" data-ratio="${item.width/item.height}" data-kind="${item.kind}">
     ${item.kind === 'video'
       ? `<video controls playsinline preload="metadata" poster="${mediaRoot+item.poster}" width="${item.width}" height="${item.height}" aria-label="${esc(item[lang])}"><source src="${mediaRoot+item.file}" type="video/mp4"></video>`
-      : `<a class="lab-photo" href="${mediaRoot+item.file}" aria-label="${text.open} ${index+1}: ${esc(item[lang])}"><img src="${mediaRoot+item.file}" width="${item.width}" height="${item.height}" alt="${esc(item[lang])}" decoding="async"${archived ? ' loading="lazy"' : ''}></a>`}
+      : `<a class="lab-photo" href="${mediaRoot+item.file}" aria-label="${text.open} ${index+1}: ${esc(item[lang])}"><img src="${mediaRoot+(item.preview ?? item.file)}" width="${item.width}" height="${item.height}" alt="${esc(item[lang])}" decoding="async"${loading}${priority}></a>`}
     <button class="lab-select" type="button" data-select="${index}" aria-label="${text.select} ${index+1}"><span>${String(index+1).padStart(2,'0')}</span></button>
     <div class="lab-error" hidden><p>${text.failed}</p><button type="button" data-retry>${text.retry}</button></div>
-    </figure>`).join('');
-  return `<section data-current-day class="section section--light lab-episode" id="race-day-${day}" data-episode="${day}"${published ? ' data-published-stage' : ''} tabindex="-1" aria-labelledby="${dayTitleId}">
+    </figure>`;
+  }).join('');
+  return `<section data-current-day class="${archived ? '' : 'section section--light '}lab-episode" id="race-day-${day}" data-episode="${day}"${published ? ' data-published-stage' : ''} tabindex="-1" aria-labelledby="${dayTitleId}">
     <header class="lab-day"><h2 class="lab-day__date" id="${dayTitleId}"><time datetime="${date}">${dateLabel}</time>${status ? ` <span>· ${status}</span>` : ''}</h2></header>
     <div class="lab-scene"><div class="lab-media">${summary}<div class="lab-canvas" role="group" aria-label="${mediaLabel}">${frames}</div>
     <nav class="lab-controls" aria-label="${mediaLabel}"><span class="lab-count diary-media__position" aria-live="polite" aria-atomic="true"><strong>01</strong><span> / </span><span>${String(items.length).padStart(2,'0')}</span></span><div class="lab-arrows diary-media__controls"><button type="button" data-lab-prev aria-label="${text.prev}">${icon('left')}</button><button type="button" data-lab-next aria-label="${text.next}">${icon('right')}</button></div></nav>${details}</div>

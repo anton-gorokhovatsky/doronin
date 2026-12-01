@@ -26,7 +26,7 @@ for (const section of document.querySelectorAll('[data-current-day]')) {
   const fullSequenceRatios = frames.map(frame => Number(frame.dataset.ratio));
   const count=section.querySelector('.lab-count');
   const dialog=section.querySelector('.lab-viewer');
-  const fullImage=dialog.querySelector('img');
+  let fullImage=dialog.querySelector('img');
   const close=dialog.querySelector('[data-lab-close]');
   const reduced=()=>matchMedia('(prefers-reduced-motion:reduce)').matches||document.documentElement.dataset.reduceMotion==='true';
   const normalized=index=>(index%frames.length+frames.length)%frames.length;
@@ -174,8 +174,22 @@ for (const section of document.querySelectorAll('[data-current-day]')) {
     const photo=event.target.closest('.lab-photo');
     if(photo){
       event.preventDefault();pauseVideos();photoOpener=photo;
-      fullImage.src=photo.href;fullImage.alt=photo.querySelector('img').alt;
+      const thumbnail = photo.querySelector('img');
+      const preview = thumbnail.currentSrc || thumbnail.src;
+      if (fullImage.src !== photo.href) fullImage.src = preview;
+      fullImage.alt = thumbnail.alt;
       dialog.showModal();close.focus({preventScroll:true});
+      if (fullImage.src !== photo.href) {
+        const original = new Image();
+        original.alt = thumbnail.alt;
+        original.src = photo.href;
+        original.decode().then(() => {
+          if (dialog.open && photoOpener === photo) {
+            fullImage.replaceWith(original);
+            fullImage = original;
+          }
+        }, () => {});
+      }
     }
   });
   canvas.addEventListener('keydown',event=>{

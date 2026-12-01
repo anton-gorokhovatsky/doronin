@@ -319,18 +319,28 @@ for (const [lang, path] of pages) {
     findAnchorByClass(html, "site-nav__cta"),
   ];
   const footerDiaryAction = findAnchorByClass(html, "site-footer__cta");
-  const latestEpisodeHref = heroStageStoryAction.match(/href="(#race-day-\d{2})"/u)?.[1];
+  const latestRaceDayHref = heroStageStoryAction.match(/href="(#race-day-\d{2})"/u)?.[1];
   const footerArchiveAction = findAnchorByClass(html, "site-footer__archive");
+  const hasPastDays = [...html.matchAll(/<section\b[^>]*\bdata-published-stage\b/gu)].length > 1;
   expect(
     (stageHomepage
-      ? latestEpisodeHref && footerDiaryAction.includes(`href="${latestEpisodeHref}"`) &&
-        footerArchiveAction.includes('href="#december-archive"') && html.includes('id="december-archive"') &&
-        compactMarkupText(footerDiaryAction) === (lang === "ru" ? "К последнему выпуску" : "Latest episode")
+      ? latestRaceDayHref && footerDiaryAction.includes(`href="${latestRaceDayHref}"`) &&
+        compactMarkupText(footerDiaryAction) === compactMarkupText(heroStageStoryAction)
       : footerDiaryAction.includes('href="#diary"') &&
         compactMarkupText(footerDiaryAction) === (lang === "ru" ? "Читать дневник" : "Read the diary")) &&
       footerDiaryAction.includes('data-analytics-goal="diary_explore"') &&
       footerDiaryAction.includes('icon--up'),
-    `${lang}: подвал ведёт к последнему выпуску и архиву дней, а до старта — к дневнику`,
+    `${lang}: подвал ведёт к истории текущего дня, а до старта — к дневнику`,
+  );
+  expect(
+    (hasPastDays
+      ? footerArchiveAction.includes('href="#december-archive"') &&
+        html.includes('class="calendar-past-days" id="december-archive"') &&
+        compactMarkupText(footerArchiveAction) === (lang === "ru" ? "Прошедшие дни" : "Previous days")
+      : !footerArchiveAction && !html.includes('class="calendar-past-days"') &&
+        (!stageHomepage || html.includes('class="bike-calendar" id="december-archive"'))) &&
+      !html.includes('class="december-archive section'),
+    `${lang}: в календаре появляются только прошедшие дни, без отдельной полосы`,
   );
   const contactActions = [
     ...html.matchAll(
@@ -342,7 +352,7 @@ for (const [lang, path] of pages) {
       heroPlanAction.includes('data-analytics-goal="project_explore"') &&
       heroPlanAction.includes('icon--down') &&
       compactMarkupText(heroPlanAction) === actionCopy.plan &&
-      (stageHomepage ? !heroDiaryAction && latestEpisodeHref && html.includes(`id="${latestEpisodeHref.slice(1)}"`) &&
+      (stageHomepage ? !heroDiaryAction && latestRaceDayHref && html.includes(`id="${latestRaceDayHref.slice(1)}"`) &&
       heroStageStoryAction.includes('icon--down') && (heroActionsMarkup.match(/<a\b/g) || []).length === 2
       : heroDiaryAction.includes('href="#diary"') &&
       heroDiaryAction.includes('data-analytics-goal="diary_explore"') &&
@@ -423,16 +433,19 @@ for (const [lang, path] of pages) {
   );
   const heroVideoTag =
     html.match(/<video\b[^>]*\bdata-hero-video\b[^>]*>/su)?.[0] || "";
+  const currentDayTag = html.slice(html.indexOf(heroMarkup) + heroMarkup.length).trimStart()
+    .match(/^<section data-current-day\b[^>]+>/u)?.[0] || "";
   expect(
     /\bmuted\b/u.test(heroVideoTag) &&
       /\bplaysinline\b/u.test(heroVideoTag) &&
       /\bposter="[^"]+"/u.test(heroVideoTag) &&
       !/\bautoplay\b/u.test(heroVideoTag) &&
       (!stageHomepage || (
-        heroMarkup.includes('assets/december-day-01/hero.mp4') &&
-        heroMarkup.includes('assets/december-day-01/hero-mobile.mp4') &&
-        html.slice(html.indexOf(heroMarkup) + heroMarkup.length).trimStart().startsWith('<section data-current-day class="section section--light lab-episode" id="race-day-01"') &&
-        html.indexOf('id="race-day-01"') < distanceIndex &&
+        (latestRaceDayHref !== '#race-day-01' || (
+          heroMarkup.includes('assets/december-day-01/hero.mp4') &&
+          heroMarkup.includes('assets/december-day-01/hero-mobile.mp4')
+        )) &&
+        latestRaceDayHref && currentDayTag.includes(`id="${latestRaceDayHref.slice(1)}"`) &&
         html.includes('id="life-story-01"')
       )),
     `${lang}: нужен тихий фон с постером, а за экраном первого этапа идут фотографии, история и календарь`,

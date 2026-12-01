@@ -20,6 +20,22 @@
   min-width: 0;
 }
 
+.calendar-past-days > p {
+  margin: 0 0 var(--space-pair);
+  font-weight: 650;
+}
+
+.calendar-past-days > ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.calendar-past-days .lab-episode[data-published-stage] {
+  padding-block: var(--space-pair) var(--space-stack);
+  scroll-margin-block-start: 0;
+}
+
 .calendar-poster {
   container: poster / inline-size;
   display: grid;
