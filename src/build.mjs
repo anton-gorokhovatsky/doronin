@@ -274,7 +274,8 @@ const locales = {
       calendarFinishedTitle: "Архив плана декабря",
       calendarFinishedMeta:
         "Для сравнения с подтверждённым результатом",
-      currentStageLabel: "Сейчас по плану",
+      currentStageLabel: "Текущий этап",
+      todayLabel: "Сегодня",
       formulaLabel: "7336 плюс 3775 равно 11 111 километров",
       formulaBase: "7336",
       formulaSpecial: "3775",
@@ -702,7 +703,8 @@ const locales = {
       calendarActiveMeta: "The current planned stage is marked inside",
       calendarFinishedTitle: "December plan archive",
       calendarFinishedMeta: "For comparison with the verified result",
-      currentStageLabel: "Current plan stage",
+      currentStageLabel: "Current stage",
+      todayLabel: "Today",
       formulaLabel: "7336 plus 3775 equals 11,111 kilometres",
       formulaBase: "7336",
       formulaSpecial: "3775",
@@ -1228,10 +1230,12 @@ function renderCalendarSegments(plan, l) {
           data-calendar-value="${escapeAttribute(typographText(calendarValue, l.lang))}"
         >
           <div class="calendar-program__event">
-            <time class="calendar-program__date" datetime="${segment.startDate}">${calendarDate}</time>
+            <div class="calendar-program__when">
+              <time class="calendar-program__date" datetime="${segment.startDate}">${calendarDate}</time>
+              <span class="calendar-program__today" data-calendar-today hidden>${l.distance.todayLabel}</span>
+            </div>
             <p class="calendar-program__name${segment.kind === "base" || continuous ? " sr-only" : ""}">${label}</p>
             ${continuous ? `<p class="calendar-program__note">${l.distance.continuousLabel}</p>` : ""}
-            <span class="calendar-program__today" data-calendar-today hidden>${l.distance.currentStageLabel}</span>
           </div>
           <p class="calendar-program__distance"><strong${segment.kind === "special" ? " data-optical-start" : ""}>${value}</strong><span><span class="calendar-program__unit-measure"> ${l.distance.totalUnit}</span>${segment.kind === "base" ? ` ${l.distance.dailyLabel}` : ""}</span></p>
           <p class="calendar-program__cumulative" data-plan-cumulative="${cumulativeDistance}"><span>${l.distance.plannedTotalLabel}</span><strong><span>${cumulative}</span><span class="calendar-program__total-unit">\u00a0${l.distance.totalUnit}</span></strong></p>

@@ -42,6 +42,7 @@
   .calendar-poster__date > time,
   .calendar-poster__value > strong,
   .calendar-program__date,
+  .calendar-program__today,
   .calendar-program__name,
   .calendar-program__distance > strong,
   .calendar-program__cumulative > span,
