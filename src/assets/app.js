@@ -920,7 +920,7 @@ if (eventStatus) {
           if (currentLink) currentLink.href = `#${currentSegment.id}`;
           if (currentDate) {
             currentDate.textContent = currentSegment.dataset.calendarKind === "base"
-              ? new Intl.DateTimeFormat(eventStatus.dataset.lang === "ru" ? "ru-RU" : "en-GB", {
+              ? new Intl.DateTimeFormat(eventStatus.dataset.lang === "ru" ? "ru-RU" : "en-US", {
                 day: "numeric", month: "long", timeZone: "Asia/Dubai",
               }).format(now).replace(/ /g, "\u00a0")
               : currentSegment.dataset.calendarDate || "";
