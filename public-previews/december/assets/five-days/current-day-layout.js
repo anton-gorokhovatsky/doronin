@@ -87,3 +87,65 @@ export default {
     return {height,positions,controls:{x:0,width:mainWidth}};
   },
 };
+
+// Size the published gallery from the whole sequence so changing a frame
+// cannot move the controls, the ride results, or the document below them.
+export function layoutPublishedGallery({width, ratios, gap, rem, fullSequenceRatios}) {
+  const [mainRatio, ...previews] = ratios;
+  const widest = Math.max(...fullSequenceRatios);
+  const narrowest = Math.min(...fullSequenceRatios);
+  const available = width - gap * previews.length;
+  const controls = {x: 0, width};
+  if (!previews.length) {
+    const height = width / widest;
+    return {height, positions: [{x: 0, y: 0, width: height * mainRatio, height}], controls};
+  }
+
+  const previewRatio = previews.reduce((sum, ratio) => sum + ratio, 0);
+  if (width >= 36 * rem) {
+    const previewSpace = Math.min(available * 0.25, 9 * rem);
+    const height = Math.min((available - previewSpace) / widest, 34 * rem);
+    const mainWidth = height * mainRatio;
+    const previewHeight = Math.min((available - mainWidth) / previewRatio, height * 0.85);
+    return {
+      height, controls,
+      positions: [{x: 0, y: 0, width: mainWidth, height},
+        ...placePreviewRow(previews, previewHeight, mainWidth + gap, height - previewHeight, gap)],
+    };
+  }
+
+  const widestPortrait = Math.max(0, ...fullSequenceRatios.filter(ratio => ratio <= 1));
+  const stackGaps = gap * (previews.length - 1);
+  const height = ((width - gap) * previews.length + stackGaps * narrowest) /
+    ((widestPortrait || widest) * previews.length + narrowest);
+  if (widestPortrait && mainRatio > 1) {
+    const mainHeight = Math.min(width / mainRatio, height * 0.68);
+    const previewHeight = Math.min(height - mainHeight - gap, available / previewRatio);
+    return {
+      height, controls,
+      positions: [{x: 0, y: 0, width: mainHeight * mainRatio, height: mainHeight},
+        ...placePreviewRow(previews, previewHeight, 0, height - previewHeight, gap)],
+    };
+  }
+
+  const stackHeightPerPixel = previews.reduce((sum, ratio) => sum + 1 / ratio, 0);
+  const mainWidth = height * mainRatio;
+  const previewWidth = Math.min(width - mainWidth - gap, (height - stackGaps) / stackHeightPerPixel);
+  let top = height - previewWidth * stackHeightPerPixel - stackGaps;
+  const positions = [{x: 0, y: 0, width: mainWidth, height}];
+  for (const ratio of previews) {
+    const previewHeight = previewWidth / ratio;
+    positions.push({x: mainWidth + gap, y: top, width: previewWidth, height: previewHeight});
+    top += previewHeight + gap;
+  }
+  return {height, positions, controls};
+}
+
+function placePreviewRow(ratios, height, left, top, gap) {
+  return ratios.map(ratio => {
+    const width = height * ratio;
+    const position = {x: left, y: top, width, height};
+    left += width + gap;
+    return position;
+  });
+}

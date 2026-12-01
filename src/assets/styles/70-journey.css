@@ -17,7 +17,6 @@
 .distance-history__track span { display: block; height: 100%; background: currentColor; }
 .distance-history__stamp { color: var(--text-muted); font-size: var(--type-service); }
 .distance-history details { margin-top: 1.5rem; }
-.distance-history summary { cursor: pointer; padding-block: 0.6rem; font-weight: 600; }
 .distance-history ol { list-style: none; padding: 0; max-width: 65ch; }
 .distance-history li { display: grid; gap: 0.4rem; margin-top: 1.5rem; font-size: var(--type-service); }
 .distance-history li p { margin: 0; }
@@ -28,14 +27,12 @@
 .distance-history a { display: inline-flex; align-items: baseline; gap: 0.35em; }
 .distance-history a svg { width: 0.8em; height: 0.8em; }
 /* Small editorial links use the same stationary underline as other sources. */
-:is(.return-update__links, .distance-history) a:focus-visible,
-.distance-history summary:focus-visible {
+:is(.return-update__links, .distance-history) a:focus-visible {
   text-decoration: underline;
   text-decoration-thickness: 2px;
 }
 @media (hover: hover) and (pointer: fine) {
-  :is(.return-update__links, .distance-history) a:hover,
-  .distance-history summary:hover {
+  :is(.return-update__links, .distance-history) a:hover {
     text-decoration: underline;
     text-decoration-thickness: 2px;
   }

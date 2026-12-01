@@ -8,49 +8,33 @@
   border-top: 1px solid var(--disclosure-line, var(--line-dark));
 }
 
-:is(.bike-calendar__details, .proof-sources, .interviews__archive, .diary-index, .partner-media__sources) > summary {
+:is(.bike-calendar__details, .proof-sources, .interviews__archive, .diary-index, .partner-media__sources) > .disclosure-command {
   display: grid;
+  inline-size: 100%;
   grid-template-columns: minmax(0, 1fr) auto auto;
-  align-items: center;
   gap: 1rem;
   min-height: 3.5rem;
   padding-block: 0.75rem;
   color: inherit;
-  cursor: pointer;
   font-size: var(--type-service-strong);
   font-weight: 800;
   line-height: 1.35;
   letter-spacing: 0.05em;
-  list-style: none;
-  outline: none;
   text-transform: uppercase;
 }
 
-:is(.bike-calendar__details, .proof-sources, .interviews__archive, .diary-index, .partner-media__sources) > summary::-webkit-details-marker {
-  display: none;
-}
-
-:is(.bike-calendar__details, .proof-sources, .interviews__archive, .diary-index, .partner-media__sources) > summary > span {
+:is(.bike-calendar__details, .proof-sources, .interviews__archive, .diary-index, .partner-media__sources) > .disclosure-command > span {
   min-width: 0;
   justify-self: start;
   text-wrap: balance;
 }
 
-:is(.bike-calendar__details, .proof-sources, .interviews__archive, .diary-index, .partner-media__sources) > summary:focus-visible > span,
 .diary-index__link:focus-visible .diary-index__entry > span {
   outline: 2px solid var(--focus-ring, var(--acid));
   outline-offset: 4px;
 }
 
-@media (hover: hover) and (pointer: fine) {
-  :is(.bike-calendar__details, .proof-sources, .interviews__archive, .diary-index, .partner-media__sources) > summary:hover > span {
-    text-decoration: underline;
-    text-decoration-thickness: 1px;
-    text-underline-offset: 0.2em;
-  }
-}
-
-:is(.bike-calendar__details, .proof-sources, .interviews__archive, .diary-index, .partner-media__sources) > summary > small {
+:is(.bike-calendar__details, .proof-sources, .interviews__archive, .diary-index, .partner-media__sources) > .disclosure-command > small {
   color: var(--disclosure-muted, var(--text-editorial-muted));
   font-size: var(--type-service);
   font-weight: 400;
@@ -59,26 +43,18 @@
   text-transform: none;
 }
 
-:is(.bike-calendar__details, .proof-sources, .interviews__archive, .diary-index, .partner-media__sources) > summary > .icon {
-  transition: transform var(--duration-feedback) var(--ease-move);
-}
-
-:is(.bike-calendar__details, .proof-sources, .interviews__archive, .diary-index, .partner-media__sources)[open] > summary > .icon {
-  transform: rotate(180deg);
-}
-
 @container disclosure (max-width: 40rem) {
-  :is(.bike-calendar__details, .proof-sources, .interviews__archive, .diary-index, .partner-media__sources) > summary {
+  :is(.bike-calendar__details, .proof-sources, .interviews__archive, .diary-index, .partner-media__sources) > .disclosure-command {
     grid-template-columns: minmax(0, 1fr) auto;
     gap: 0.4rem 0.75rem;
   }
 
-  :is(.bike-calendar__details, .proof-sources, .interviews__archive, .diary-index, .partner-media__sources) > summary > small {
+  :is(.bike-calendar__details, .proof-sources, .interviews__archive, .diary-index, .partner-media__sources) > .disclosure-command > small {
     grid-column: 1;
     grid-row: 2;
   }
 
-  :is(.bike-calendar__details, .proof-sources, .interviews__archive, .diary-index, .partner-media__sources) > summary > .icon {
+  :is(.bike-calendar__details, .proof-sources, .interviews__archive, .diary-index, .partner-media__sources) > .disclosure-command > .icon {
     grid-column: 2;
     grid-row: 1;
     align-self: start;
@@ -143,4 +119,33 @@
   :root.text-enlarged .diary-index__link time { grid-column: 1 / -1; }
   :root.text-enlarged .diary-index__current { grid-column: 1; grid-row: 3; }
   :root.text-enlarged .diary-index__link > .icon { grid-column: 2; grid-row: 3; }
+}
+
+.disclosure-command {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  min-block-size: 44px;
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  cursor: pointer;
+  list-style: none;
+  font-weight: 650;
+}
+.disclosure-command::-webkit-details-marker { display: none; }
+.disclosure-command > .icon {
+  display: block;
+  flex: none;
+  width: 1.1em;
+  height: 1.1em;
+  transition: transform var(--duration-feedback) var(--ease-move);
+}
+[open] > .disclosure-command > .icon { transform: rotate(180deg); }
+.disclosure-command:focus-visible { outline: none; }
+.disclosure-command:focus-visible > span {
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .disclosure-command:hover > span { text-decoration: underline; text-underline-offset: 0.2em; }
 }

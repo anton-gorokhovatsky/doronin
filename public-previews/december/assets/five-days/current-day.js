@@ -1,7 +1,7 @@
 // Promoted current-day gallery. Existing day-two routing owns the five editions.
 const layoutUrl = new URL('./current-day-layout.js', import.meta.url);
 layoutUrl.search = new URL(import.meta.url).search;
-const {default:variant} = await import(layoutUrl.href);
+const {default:variant, layoutPublishedGallery} = await import(layoutUrl.href);
 const params=new URLSearchParams(location.search);
 const section=document.querySelector('[data-current-day]');
 section.dataset.labVariant=variant.id;
@@ -41,11 +41,9 @@ let suppressClickUntil=0;
 let photoOpener;
 
 function pauseVideos(except){for(const video of canvas.querySelectorAll('video'))if(video!==except)video.pause();}
-function arrange({animate=false,instant=false,anchorControl}={}){
+function arrange({animate=false,instant=false}={}){
   if(!canvas.clientWidth)return;
   const controlsFocus=controls.contains(document.activeElement)?document.activeElement:null;
-  // Keep the command under the pointer even in browsers that do not focus it on click.
-  const commandTop = published && anchorControl?.getBoundingClientRect().top;
   const old=new Map(frames.filter(frame=>!frame.hidden).map(frame=>[frame,{rect:frame.getBoundingClientRect(),slot:frame.dataset.slot}]));
   section.dataset.layoutReady='true';
   frames.forEach(frame=>frame.getAnimations().forEach(animation=>animation.cancel()));
@@ -75,8 +73,8 @@ function arrange({animate=false,instant=false,anchorControl}={}){
   const controlsGap=parseFloat(getComputedStyle(controls).marginBlockStart)||0;
   const availableHeight=Math.max(220,innerHeight-sectionInset-menuBottom-2*gap-controlsHeight-controlsGap);
   const layoutInput={width:canvas.clientWidth,viewportWidth:innerWidth,viewportHeight:innerHeight,ratios:visualOrder.map(frame=>Number(frame.dataset.ratio)),fullSequenceRatios,gap,rem,controlsHeight,currentTextHeight:0,availableHeight};
-  layoutSpec=variant.layout(layoutInput);
-  if(variant.id==='queue'&&layoutSpec.currentText){
+  layoutSpec = published ? layoutPublishedGallery(layoutInput) : variant.layout(layoutInput);
+  if (currentText && layoutSpec.currentText) {
     // The source width changes with its native format. Measure the actual
     // copy at the available width before giving the lower pair its positions.
     for(let pass=0;pass<3 && layoutSpec.currentText;pass++){
@@ -99,7 +97,7 @@ function arrange({animate=false,instant=false,anchorControl}={}){
   const controlWidth = published ? Math.min(canvas.clientWidth, Math.max(controlsNeeded + 1, rem * 12)) : layoutSpec.controls.width;
   controls.style.width = `${controlWidth}px`;
   const measuredControlsHeight=Math.max(44,controls.getBoundingClientRect().height);
-  if(Math.abs(measuredControlsHeight-layoutInput.controlsHeight)>.5)layoutSpec=variant.layout({...layoutInput,controlsHeight:measuredControlsHeight,availableHeight:availableHeight-(measuredControlsHeight-controlsHeight)});
+  if(!published && Math.abs(measuredControlsHeight-layoutInput.controlsHeight)>.5)layoutSpec=variant.layout({...layoutInput,controlsHeight:measuredControlsHeight,availableHeight:availableHeight-(measuredControlsHeight-controlsHeight)});
   if(layoutSpec.currentText){
     currentText.style.left=`${layoutSpec.currentText.x}px`;
     currentText.style.width=`${layoutSpec.currentText.width}px`;
@@ -113,8 +111,8 @@ function arrange({animate=false,instant=false,anchorControl}={}){
     frame.style.transform=`translate(${p.x}px,${p.y}px)`;
     frame.style.zIndex=String(slot===0?3:2-slot);
     if(animate&&!instant&&!reduced()){
-      if(variant.id==='queue'&&slot===0){
-        frame.querySelector('.lab-photo,video').animate([{opacity:.35},{opacity:1}],{duration:240,easing:'cubic-bezier(.22,1,.36,1)'});
+      if(published || (variant.id==='queue' && slot===0)){
+        frame.querySelector('.lab-photo,video').animate([{opacity:published ? .65 : .35},{opacity:1}],{duration:published ? 180 : 240,easing:'cubic-bezier(.22,1,.36,1)'});
         continue;
       }
       const before=old.get(frame);
@@ -142,18 +140,15 @@ function arrange({animate=false,instant=false,anchorControl}={}){
     if(controls.parentElement!==canvas||controls.nextElementSibling!==(visualOrder[1]||null))canvas.insertBefore(controls,visualOrder[1]||null);
   }else if(controls.parentElement!==canvas.parentElement||controls.previousElementSibling!==canvas)canvas.after(controls);
   if(controlsFocus&&document.activeElement!==controlsFocus)controlsFocus.focus({preventScroll:true});
-  if (Number.isFinite(commandTop) && commandTop >= 0 && commandTop < innerHeight) {
-    scrollBy({ top: anchorControl.getBoundingClientRect().top - commandTop, behavior: 'instant' });
-  }
   count.innerHTML=`<strong>${String(current+1).padStart(2,'0')}</strong><span> / </span><span>${String(frames.length).padStart(2,'0')}</span>`;
   section.dataset.selected=String(current+1);
   section.dataset.layoutReady='true';
   lastSize=`${canvas.clientWidth}:${innerWidth}:${innerHeight}:${rem}`;
 }
-function select(index,{keyboard=false,anchorControl}={}){
+function select(index,{keyboard=false}={}){
   current=normalized(index);
   pauseVideos();
-  arrange({animate:true,instant:keyboard,anchorControl});
+  arrange({animate:true,instant:keyboard});
   const url=new URL(location);url.searchParams.set('frame',current+1);history.replaceState(history.state,'',url);
   syncLanguageLinks();
 }
@@ -165,8 +160,8 @@ function schedule(){
   });
 }
 
-section.querySelector('[data-lab-prev]').addEventListener('click',event=>select(current-1,{keyboard:event.detail===0,anchorControl:event.currentTarget}));
-section.querySelector('[data-lab-next]').addEventListener('click',event=>select(current+1,{keyboard:event.detail===0,anchorControl:event.currentTarget}));
+section.querySelector('[data-lab-prev]').addEventListener('click',event=>select(current-1,{keyboard:event.detail===0}));
+section.querySelector('[data-lab-next]').addEventListener('click',event=>select(current+1,{keyboard:event.detail===0}));
 canvas.addEventListener('click',event=>{
   if(performance.now()<suppressClickUntil){event.preventDefault();event.stopPropagation();return;}
   const choose=event.target.closest('[data-select]');

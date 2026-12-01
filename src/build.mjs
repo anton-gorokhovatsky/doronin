@@ -1373,6 +1373,14 @@ function renderDiaryNote(entry) {
   }).join("");
 }
 
+function renderDisclosureCommand(label, { meta, labelAttributes = "", metaAttributes = "" } = {}) {
+  return `<summary class="disclosure-command">
+    <span${labelAttributes}>${label}</span>
+    ${meta === undefined ? "" : `<small${metaAttributes}>${meta}</small>`}
+    ${icons.disclosure}
+  </summary>`;
+}
+
 function renderExternalLinkLabel(label) {
   const tail = label.match(/\S+\s+\S+$/u)?.[0] || label;
   const lead = label.slice(0, label.length - tail.length);
@@ -1405,11 +1413,7 @@ function renderDiaryLinks(entries, l) {
 
 function renderDiaryIndex(l) {
   return `<details class="diary-index" id="diary-index">
-    <summary>
-      <span>${l.diary.indexLabel}</span>
-      <small>${l.diary.rangeCount}</small>
-      ${icons.disclosure}
-    </summary>
+    ${renderDisclosureCommand(l.diary.indexLabel, { meta: l.diary.rangeCount })}
     <ol class="diary-index__list">
       ${l.diary.entries.map(entry => `<li>
         <a class="diary-index__link" href="#diary-entry-${entry.date}" data-diary-index-link data-analytics-goal="diary_explore">
@@ -2113,14 +2117,18 @@ function renderFirstStageEpisode(l) {
   const number = value => formatProjectNumber(value, l.lang);
   const kmh = ru ? "км/ч" : "km/h";
   const bpm = ru ? "уд/мин" : "bpm";
-  const average = renderRideSpeed(averageSpeedKmh, l.lang);
   const weather = ru ? "Переменная облачность · +22 °C" : "Partly cloudy · 22 °C";
-  const keyStats = [
-    ["9:39:49", ru ? "Полное время" : "Elapsed time"],
-    [`${elevationGainM} ${ru ? "м" : "m"}`, ru ? "Набор высоты" : "Elevation gain"],
-    [`${number(55.7)} ${kmh}`, ru ? "Максимальная скорость" : "Max speed"],
-  ];
+  const keyStats = result ? [
+    [`${number(result.distanceKm)} ${l.distance.totalUnit}`, ru ? "Дистанция" : "Distance"],
+    [movingTime, ru ? "Время в движении" : "Moving time"],
+    [`${number(averageSpeedKmh)} ${kmh}`, ru ? "Средняя скорость" : "Average speed"],
+  ] : [];
   const detailGroups = [
+    [ru ? "Заезд" : "Ride", [
+      [ru ? "Полное время" : "Elapsed time", "9:39:49"],
+      [ru ? "Набор высоты" : "Elevation gain", `${elevationGainM} ${ru ? "м" : "m"}`],
+      [ru ? "Максимальная скорость" : "Max speed", renderRideSpeed(55.7, l.lang)],
+    ]],
     [ru ? "Нагрузка" : "Effort", [
       [ru ? "Пульс, средний / пик" : "Heart rate, avg / peak", `148 / 184 ${bpm}`],
       [ru ? "Средняя мощность (оценка)" : "Estimated average power", `247 ${ru ? "Вт" : "W"}`],
@@ -2138,33 +2146,32 @@ function renderFirstStageEpisode(l) {
       [ru ? "Велокомпьютер" : "Bike computer", "Garmin Edge 130"],
     ]],
   ];
-  const summary = `<div class="lab-current" aria-label="${result?.note[l.lang] ?? l.hero.stageGoalLabel}">
-    <p class="stage-episode__distance"><strong data-optical-start>${number(result?.distanceKm ?? projectPlan.segments[0].totalDistanceKm)}</strong> ${l.distance.totalUnit}</p>
-    ${result ? `<p class="stage-episode__stats">${ru ? `${movingTime} в движении · ${average} в среднем` : `${movingTime} moving time · ${average} average`}</p>
-    <p class="stage-episode__stats">${weather}</p>` : `<p class="stage-episode__stats">${l.hero.stageGoalLabel}</p>`}
-  </div>`;
-  const details = result ? `<div class="stage-episode__references">
+  const details = result ? `<section class="stage-episode__references" aria-labelledby="stage-episode-result-title">
+    <header class="stage-episode__result-heading">
+      <h3 id="stage-episode-result-title">${ru ? "Итоги заезда" : "Ride results"}</h3>
+      <a class="text-link text-link--dark stage-episode__source" href="${result.source.url}" target="_blank" rel="noopener noreferrer">${renderExternalLinkLabel(ru ? "Данные из Strava" : "Data from Strava")}</a>
+    </header>
+    <div class="stage-episode__figures">${renderMetrics(keyStats, "diary__fact")}</div>
+    <p class="stage-episode__conditions">${weather}</p>
     <details class="stage-episode__details">
-      <summary><span>${ru ? "Показатели и погода" : "Ride stats and weather"}</span>${icons.disclosure}</summary>
-      <div class="stage-episode__figures">${renderMetrics(keyStats, "diary__fact")}</div>
+      ${renderDisclosureCommand(ru ? "Подробные показатели" : "Detailed ride stats")}
       <div class="stage-episode__detail-groups">
         ${detailGroups.map(([title, stats]) => `<section>
-          <h3>${title}</h3>
+          <h4>${title}</h4>
           <dl>${stats.map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join("")}</dl>
         </section>`).join("")}
       </div>
     </details>
-    <a class="text-link text-link--dark stage-episode__source" href="${result.source.url}" target="_blank" rel="noopener noreferrer">${renderExternalLinkLabel(ru ? "Данные из Strava" : "Data from Strava")}</a>
-  </div>` : "";
+  </section>` : "";
   const date = projectPlan.period.startDate;
   return renderCurrentDaySection({
     lang: l.lang, day: "01", date, dateLabel: formatCalendarDate(date, l.lang),
-    status: result?.note[l.lang], mediaLabel: ru ? "Кадры первого этапа" : "Photos from the first stage",
+    mediaLabel: ru ? "Кадры первого этапа" : "Photos from the first stage",
     items: firstStagePhotos.map(([id, width, height, altRu, altEn]) => ({
       kind: "image", file: `ride-${id}.jpg`, width, height, ru: altRu, en: altEn,
     })),
     mediaRoot: `${l.assetBase}assets/${firstStageAssets}/`,
-    summary, details, storyTitle, storyBody, source: result?.source.url, published: true,
+    details, storyTitle, storyBody, source: result?.source.url, published: true,
   });
 }
 
@@ -2496,23 +2503,19 @@ function renderPage(l) {
           data-calendar-ready="${String(projectPlan.unconfirmedFacts.length === 0)}"
           data-calendar-near-days="${shared.calendarNearStartDays}"
         >
-          <summary>
-            <span
-              data-calendar-phase-copy
+          ${renderDisclosureCommand(l.distance.calendarFarTitle, {
+            meta: l.distance.calendarFarMeta,
+            labelAttributes: ` data-calendar-phase-copy
               data-far="${escapeAttribute(l.distance.calendarFarTitle)}"
               data-near="${escapeAttribute(l.distance.calendarNearTitle)}"
               data-active="${escapeAttribute(l.distance.calendarActiveTitle)}"
-              data-finished="${escapeAttribute(l.distance.calendarFinishedTitle)}"
-            >${l.distance.calendarFarTitle}</span>
-            <small
-              data-calendar-phase-copy
+              data-finished="${escapeAttribute(l.distance.calendarFinishedTitle)}"`,
+            metaAttributes: ` data-calendar-phase-copy
               data-far="${escapeAttribute(l.distance.calendarFarMeta)}"
               data-near="${escapeAttribute(l.distance.calendarNearMeta)}"
               data-active="${escapeAttribute(l.distance.calendarActiveMeta)}"
-              data-finished="${escapeAttribute(l.distance.calendarFinishedMeta)}"
-            >${l.distance.calendarFarMeta}</small>
-            ${icons.disclosure}
-          </summary>
+              data-finished="${escapeAttribute(l.distance.calendarFinishedMeta)}"`,
+          })}
           <div class="calendar-program__body">
             <div class="calendar-program__rhythm">
               <div>
@@ -2638,11 +2641,7 @@ function renderPage(l) {
         </div>
       </div>
       <details class="proof-sources" id="proof-sources">
-        <summary>
-          <span>${l.proof.sourcesTitle}</span>
-          <small>${l.proof.resultsLabel}</small>
-          ${icons.disclosure}
-        </summary>
+        ${renderDisclosureCommand(l.proof.sourcesTitle, { meta: l.proof.resultsLabel })}
         <div class="proof-sources__grid">
           ${renderProofSources(l.proof)}
         </div>
@@ -2671,11 +2670,7 @@ function renderPage(l) {
         ${renderInterviews(l.interviews.items.slice(0, 4), l)}
       </div>
       <details class="interviews__archive">
-        <summary>
-          <span>${l.interviews.archiveTitle}</span>
-          <small>${l.interviews.archiveHint}</small>
-          ${icons.disclosure}
-        </summary>
+        ${renderDisclosureCommand(l.interviews.archiveTitle, { meta: l.interviews.archiveHint })}
         <div class="interview-grid interview-grid--archive">
           ${renderInterviews(l.interviews.items.slice(4), l, 4)}
         </div>
@@ -2713,7 +2708,7 @@ function renderPage(l) {
           </header>
           <div class="proof-metrics">${renderMetrics(l.proof.metrics, "proof-metric")}</div>
           <details class="partner-media__sources">
-            <summary><span>${l.proof.sourcesTitle}</span>${icons.disclosure}</summary>
+            ${renderDisclosureCommand(l.proof.sourcesTitle)}
             <div class="proof-sources__grid">${renderProofSources(l.proof, "media")}</div>
           </details>
         </section>
@@ -2850,7 +2845,7 @@ function renderDistanceHistory(l) {
     <p class="distance-history__reading"><strong><span data-optical-start>${formatProjectNumber(projectStatus.distanceKm, l.lang)}</span> <span class="distance-history__unit">${km}</span></strong><span>${ru ? 'подтверждено' : 'confirmed'}</span></p>
     <div class="distance-history__track" role="meter" aria-label="${ru ? 'Подтверждённая дистанция' : 'Confirmed distance'}" aria-valuemin="0" aria-valuemax="${projectPlan.targetDistanceKm}" aria-valuenow="${projectStatus.distanceKm}"><span style="width:${projectStatus.distanceKm / projectPlan.targetDistanceKm * 100}%"></span></div>
     <p class="distance-history__stamp"><time datetime="${projectStatus.updatedAt}">${date(projectStatus.updatedAt)}</time> · ${ru ? 'местное время' : 'local time'}</p>
-    <details><summary>${ru ? 'Подтверждённые отметки' : 'Confirmed updates'} · ${projectHistory.entries.length}</summary>
+    <details>${renderDisclosureCommand(`${ru ? 'Подтверждённые отметки' : 'Confirmed updates'} · ${projectHistory.entries.length}`)}
       <ol>${[...projectHistory.entries].reverse().map(entry => `<li><time datetime="${entry.updatedAt}">${date(entry.updatedAt)}</time><strong>${formatProjectNumber(entry.distanceKm, l.lang)} ${km}</strong>${entry.note[l.lang] ? `<p>${escapeAttribute(entry.note[l.lang])}</p>` : ''}<a href="${escapeAttribute(entry.source.url)}" target="_blank" rel="noopener noreferrer">${escapeAttribute(entry.source.label[l.lang])}${icons.external}</a></li>`).join('')}</ol>
     </details>
   </aside>`;

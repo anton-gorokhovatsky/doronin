@@ -127,6 +127,17 @@ for (const asset of retiredProductionAssets) {
 
 for (const [lang, path] of pages) {
   const html = await readFile(path, "utf8");
+  const contentDisclosures = [...html.matchAll(/<summary\b([^>]*)>([\s\S]*?)<\/summary>/gu)]
+    .filter(([, attributes]) => !attributes.includes("menu-toggle"));
+  const disclosurePaths = contentDisclosures.map(([, , body]) =>
+    body.match(/class="icon icon--disclosure"[^>]*>\s*<path d="([^"]+)"/u)?.[1],
+  );
+  expect(
+    contentDisclosures.length > 0 &&
+      contentDisclosures.every(([, attributes]) => attributes.includes('class="disclosure-command"')) &&
+      disclosurePaths.every(Boolean) && new Set(disclosurePaths).size === 1,
+    `${lang}: все раскрытия контента используют общий шаблон и шеврон`,
+  );
   const stageHomepage = html.includes('data-race-homepage-mode="coverage"');
   const diary = diaryByLocale[lang];
   const diaryFactCount = diary.entries.reduce(

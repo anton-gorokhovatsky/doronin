@@ -46,7 +46,7 @@ export function renderCurrentDay({lang, media, story, plan, mediaRoot}) {
 
 // Shared by the rehearsal and the published stage, with each one's own content.
 export function renderCurrentDaySection({
-  lang, day, date, dateLabel, status, mediaLabel, items, mediaRoot, summary,
+  lang, day, date, dateLabel, status, mediaLabel, items, mediaRoot, summary = '',
   storyTitle, storyBody, previousStory, source, storySource, published = false, details = '',
 }) {
   const en = lang === 'en';
