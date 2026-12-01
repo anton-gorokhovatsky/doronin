@@ -154,7 +154,7 @@ const shared = {
   endDate: "2026-12-31",
   calendarNearStartDays: 30,
   // Use "coverage" when the homepage is ready to publish fresh material from the course.
-  raceHomepageMode: "preparation",
+  raceHomepageMode: process.env.DORONIN_HOMEPAGE_FIXTURE === "preparation" ? "preparation" : "coverage",
 };
 
 const hasVerifiedProjectStatus =
@@ -218,6 +218,9 @@ const locales = {
       statusMeta: "11 111 км · 31 день",
       beforeForms: ["день до старта", "дня до старта", "дней до старта"],
       startedLabel: "Витя вышел на старт!",
+      stageAction: "Этапы челленджа",
+      stagePeaks: "Пять специальных этапов декабря",
+      stageImageAlt: "Группа велосипедистов едет мимо дубайских высоток",
       activeLabel: "день из 31",
       finishedLabel: "Плановый период проекта завершён",
       latestUpdate: "Последнее подтверждённое обновление",
@@ -644,6 +647,9 @@ const locales = {
       statusMeta: "11,111 km · 31 days",
       beforeForms: ["day to start", "days to start", "days to start"],
       startedLabel: "Victor has started!",
+      stageAction: "Challenge stages",
+      stagePeaks: "Five special stages in December",
+      stageImageAlt: "A group of cyclists rides past high-rise buildings in Dubai",
       activeLabel: "day of 31",
       finishedLabel: "The scheduled project period has ended",
       latestUpdate: "Latest verified update",
@@ -1024,8 +1030,11 @@ const locales = {
 
 // Menu-only film stills come from the project folder supplied by the client;
 // section media below keeps its own editorial crop and loading contract.
+const stageHeroImages = { desktop: "december-start-desktop.jpg", mobile: "december-start-mobile.jpg" };
 const navigationPreviews = {
-  "#top": { file: "hero.jpg", position: "50% 50%" },
+  "#top": shared.raceHomepageMode === "coverage"
+    ? { file: stageHeroImages.mobile, position: "50% 44%", mobilePosition: "68% 50%" }
+    : { file: "hero.jpg", position: "50% 50%" },
   "#diary": { file: "diary-2026-03-10.jpg", position: "50% 100%", mobilePosition: "50% 70%" },
   "#distance": { file: "nav-adventures-film.jpg", position: "57% 50%" },
   "#viktor": { file: "portrait.jpg", position: "62% 50%" },
@@ -1760,7 +1769,7 @@ function renderHeroLine([value, unit]) {
   return `<span data-optical-start>${value}<wbr> ${unit}</span>`;
 }
 
-function renderHeroPeaks(plan, l) {
+function renderHeroPeaks(plan, l, openingStage = null) {
   const stages = plan.segments.filter((segment) => segment.kind === "special");
   const values = stages.map((stage) => stage.totalDistanceKm);
   const minValue = Math.min(...values);
@@ -1831,16 +1840,25 @@ function renderHeroPeaks(plan, l) {
 
 
   const labelMarkup = peakPoints
-    .map(
-      (peak, index) => `
+    .map((peak, index) => {
+      const stage = stages[index];
+      const value = formatProjectNumber(peak.value, l.lang);
+      const firstDay = Number(stage.startDate.slice(-2));
+      const lastDay = Number(stage.endDate.slice(-2));
+      const dayLabel = firstDay === lastDay ? firstDay : `${firstDay}–${lastDay}`;
+      const row = `calendar-segment-${String(plan.segments.indexOf(stage) + 1).padStart(2, "0")}`;
+      const name = `${formatCalendarRange(stage, l.lang)} · ${value} ${l.distance.totalUnit}`;
+      return `
         <li data-date="${peak.date}" style="--peak-x:${((peak.x / 600) * 100).toFixed(3)}%;--peak-y:${((peak.y / 88) * 100).toFixed(3)}%;--peak-order:${index}">
-          <strong>${formatProjectNumber(peak.value, l.lang)}</strong>
-        </li>`,
-    )
+          ${openingStage
+            ? `<a href="#${row}" aria-label="${escapeAttribute(name)}"${stage === openingStage ? ' aria-current="step"' : ""}><strong>${value}</strong><span>${dayLabel}${stage === openingStage ? (l.lang === "ru" ? " · сегодня" : " · today") : ""}</span></a>`
+            : `<strong>${value}</strong>`}
+        </li>`;
+    })
     .join("");
 
   return `
-    <div class="hero-peaks${projectStatus.verified ? ' has-confirmed-distance' : ''}" role="img" aria-label="${escapeAttribute(l.hero.peaksLabel + (confirmedLabel ? `. ${confirmedLabel}` : ''))}">
+    <div class="hero-peaks${projectStatus.verified ? ' has-confirmed-distance' : ''}"${openingStage ? "" : ` role="img" aria-label="${escapeAttribute(l.hero.peaksLabel + (confirmedLabel ? `. ${confirmedLabel}` : ''))}"`}>
       <svg viewBox="0 0 600 88" aria-hidden="true" focusable="false" preserveAspectRatio="none">
         <defs>
           <clipPath id="hero-peaks-confirmed"><rect width="${confirmedX}" height="88"></rect></clipPath>
@@ -1853,7 +1871,7 @@ function renderHeroPeaks(plan, l) {
         <path class="hero-peaks__route" d="${routePath}" pathLength="1"></path>
         ${projectStatus.verified ? `<path class="hero-peaks__confirmed" d="${routePath}" clip-path="url(#hero-peaks-confirmed)"></path>` : ''}
       </svg>
-      <ol class="hero-peaks__labels" aria-hidden="true">${labelMarkup}</ol>
+      <ol class="hero-peaks__labels"${openingStage ? "" : ' aria-hidden="true"'}>${labelMarkup}</ol>
     </div>`;
 }
 
@@ -1981,6 +1999,40 @@ function renderHeroMedia(l, birthday = false) {
       </div>`;
 }
 
+function renderStageHeroMedia(l) {
+  return `<figure class="hero__media">
+        <picture>
+          <source media="(max-width: 640px)" srcset="${l.assetBase}assets/${stageHeroImages.mobile}">
+          <img src="${l.assetBase}assets/${stageHeroImages.desktop}" width="2000" height="3000"
+            alt="${l.hero.stageImageAlt}" fetchpriority="high">
+        </picture>
+      </figure>
+      <div class="hero__veil" aria-hidden="true"></div>`;
+}
+
+const savedStageRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../public-previews/december/december-1-saved");
+const savedStageOpenings = Object.fromEntries(await Promise.all(
+  Object.keys(locales).map(async (lang) => {
+    const file = lang === "en" ? "en/december-1.html" : "december-1.html";
+    const saved = await readFile(resolve(savedStageRoot, file), "utf8");
+    const start = saved.indexOf('<div class="start-hero__layout">');
+    const end = saved.indexOf('<div\n          class="event-status"', start);
+    if (start < 0 || end < 0) throw new Error(`Missing saved first-stage opening for ${lang}.`);
+    return [lang, saved.slice(start, end)];
+  }),
+));
+
+function renderStageHeroContent(l, stage, dateLabel) {
+  const date = dateLabel.replace(/\s(?=\d{4}$)/u, " <wbr>");
+  return savedStageOpenings[l.lang]
+    .replace('class="start-hero__layout"', 'class="hero__content start-hero__layout"')
+    .replace(/<time datetime="[^"]+">[^<]*<\/time>/u,
+      `<time datetime="${stage.startDate}">${date}</time>`)
+    .replace(/(data-optical-leading="3">)\d+/u, `$1${formatProjectNumber(stage.totalDistanceKm, l.lang)}`)
+    .replace(/<div class="hero__actions">[\s\S]*?<\/div>/u,
+      `<div class="hero__actions"><a class="button button--primary action-primary" href="#distance" data-analytics-goal="project_explore">${l.hero.stageAction}${icons.down}</a></div>`);
+}
+
 function renderBirthdayGreeting(l, diaryHref = "#diary") {
   return `<div class="birthday-stage birthday-greeting">
         <span class="birthday-film-credit">${l.lang === 'ru' ? 'Из фильма «1111» · 2024' : 'From the film “1111” · 2024'}</span>
@@ -1999,6 +2051,30 @@ function renderBirthdayGreeting(l, diaryHref = "#diary") {
       </div>`;
 }
 
+function renderManifesto(l) {
+  return `<section class="manifesto section" id="about" aria-labelledby="manifesto-title">
+      <aside class="return-update" data-return-update hidden aria-label="${l.lang === 'ru' ? 'Изменения с прошлого посещения' : 'Updates since your last visit'}">
+        <div class="return-update__links" data-return-links></div>
+        <template data-return-icon>${icons.down}</template>
+        <template data-return-calendar>
+          <aside class="return-calendar" aria-label="${l.lang === 'ru' ? 'Последняя запись дневника' : 'Latest diary entry'}">
+            <a class="return-calendar__link" data-calendar-link>
+              <time class="return-calendar__date" data-calendar-date aria-hidden="true"><span data-calendar-month></span><strong data-calendar-day></strong></time>
+              <span class="return-calendar__compact" aria-hidden="true">${l.lang === 'ru' ? 'Дневник' : 'Diary'}</span>
+            </a>
+            <button class="return-calendar__close" type="button" aria-label="${l.lang === 'ru' ? 'Скрыть виджет дневника' : 'Hide diary widget'}" data-calendar-close>${icons.close}</button>
+          </aside>
+        </template>
+      </aside>
+      ${renderChapterLabel(l, "#top", l.manifesto.eyebrow)}
+      <div class="manifesto__copy">
+        <h2 id="manifesto-title">${l.manifesto.title}</h2>
+        <p>${l.manifesto.text}</p>
+      </div>
+      <div class="project-mark manifesto__mark" aria-hidden="true"></div>
+    </section>`;
+}
+
 function renderPage(l) {
   const startDate = new Date(`${projectPlan.period.startDate}T12:00:00Z`);
   const startFormatter = new Intl.DateTimeFormat(l.lang, {
@@ -2012,6 +2088,7 @@ function renderPage(l) {
   const startDateLabel = l.lang === "ru"
     ? `${startDay} ${startMonthYear}`
     : startFormatter.format(startDate);
+  const openingStage = shared.raceHomepageMode === "coverage" ? projectPlan.segments[0] : null;
   const encodedSubject = encodeURIComponent(l.partners.mailSubject);
   const mailHref = `mailto:${shared.email}?subject=${encodedSubject}`;
   const statusForms = l.hero.beforeForms.map((form) => form.replaceAll('"', "&quot;"));
@@ -2158,19 +2235,17 @@ function renderPage(l) {
       </nav>
     </details>
 
-    <div class="header-actions">
+    <div class="header-actions"${openingStage ? " hidden" : ""}>
       <a class="header-cta" href="#partner-contact" data-analytics-goal="partner_interest">${l.headerCta}</a>
     </div>
   </header>
 
   <main id="main">
-    <section class="hero" id="top" aria-labelledby="hero-title">
-      ${renderHeroMedia(l)}
-
-      ${renderBirthdayGreeting(l)}
+    <section class="hero${openingStage ? " start-hero" : ""}" id="top" aria-labelledby="hero-title">
+      ${openingStage ? renderStageHeroMedia(l) : `${renderHeroMedia(l)}${renderBirthdayGreeting(l)}`}
 
       <div class="hero__main">
-        <div class="hero__content">
+        ${openingStage ? renderStageHeroContent(l, openingStage, startDateLabel) : `<div class="hero__content">
           <p class="hero__kicker"><time datetime="${shared.startDate}">${l.hero.kicker}</time></p>
           <h1 id="hero-title" class="hero__title">
             ${renderHeroLine(l.hero.lineOne)}
@@ -2188,7 +2263,7 @@ function renderPage(l) {
               <a class="text-link hero__diary-link" href="#diary" data-analytics-goal="diary_explore"><span class="text-link__label">${l.hero.secondaryCta}</span>${icons.down}</a>
             </div>
           </div>
-        </div>
+        </div>`}
 
         <div
           class="event-status"
@@ -2236,10 +2311,13 @@ function renderPage(l) {
 
       </div>
 
-      <div class="hero__foot">
+      ${openingStage ? `<nav class="hero__foot start-hero__profile" aria-label="${l.hero.stagePeaks}">
+        <p>${l.hero.stagePeaks}</p>
+        ${renderHeroPeaks(projectPlan, l, openingStage)}
+      </nav>` : `<div class="hero__foot">
         <span>${l.hero.footLabel}</span>
         ${renderHeroPeaks(projectPlan, l)}
-      </div>
+      </div>`}
     </section>
 
     <script type="application/json" id="project-updates-data">${JSON.stringify([
@@ -2247,33 +2325,13 @@ function renderPage(l) {
       ...projectHistory.entries.map(entry => ({ id: `distance:${entry.updatedAt}`, kind: 'distance', href: '#distance-history', label: `${formatProjectNumber(entry.distanceKm, l.lang)} ${l.lang === 'ru' ? 'км' : 'km'}` })),
     ]).replaceAll('<', '\\u003c')}</script>
 
-    <section class="manifesto section" id="about" aria-labelledby="manifesto-title">
-      <aside class="return-update" data-return-update hidden aria-label="${l.lang === 'ru' ? 'Изменения с прошлого посещения' : 'Updates since your last visit'}">
-        <div class="return-update__links" data-return-links></div>
-        <template data-return-icon>${icons.down}</template>
-        <template data-return-calendar>
-          <aside class="return-calendar" aria-label="${l.lang === 'ru' ? 'Последняя запись дневника' : 'Latest diary entry'}">
-            <a class="return-calendar__link" data-calendar-link>
-              <time class="return-calendar__date" data-calendar-date aria-hidden="true"><span data-calendar-month></span><strong data-calendar-day></strong></time>
-              <span class="return-calendar__compact" aria-hidden="true">${l.lang === 'ru' ? 'Дневник' : 'Diary'}</span>
-            </a>
-            <button class="return-calendar__close" type="button" aria-label="${l.lang === 'ru' ? 'Скрыть виджет дневника' : 'Hide diary widget'}" data-calendar-close>${icons.close}</button>
-          </aside>
-        </template>
-      </aside>
-      ${renderChapterLabel(l, "#top", l.manifesto.eyebrow)}
-      <div class="manifesto__copy">
-        <h2 id="manifesto-title">${l.manifesto.title}</h2>
-        <p>${l.manifesto.text}</p>
-      </div>
-      <div class="project-mark manifesto__mark" aria-hidden="true"></div>
-    </section>
+    ${openingStage ? "" : renderManifesto(l)}
 
     <section class="distance section section--light" id="distance" aria-labelledby="distance-title">
       <div class="section-heading">
         ${renderChapterLabel(l, "#distance", l.distance.eyebrow, true)}
         <div>
-          <h2 id="distance-title">${l.distance.title}</h2>
+          <h2 id="distance-title">${openingStage ? l.hero.stageAction : l.distance.title}</h2>
           <p>${l.distance.intro}</p>
         </div>
       </div>
@@ -2335,6 +2393,8 @@ function renderPage(l) {
       <div class="calendar-progress" data-distance-progress-slot="calendar">${renderDistanceHistory(l)}</div>
       ${renderRideFilm(l, rideRecord, rideTiming, assetVersion, mediaIcons.toggle, icons.external)}
     </section>
+
+    ${openingStage ? renderManifesto(l) : ""}
 
     <section class="diary section section--light" id="diary" aria-labelledby="diary-title">
       <header class="diary-live section-heading" data-diary-live>

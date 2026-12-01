@@ -127,6 +127,7 @@ for (const asset of retiredProductionAssets) {
 
 for (const [lang, path] of pages) {
   const html = await readFile(path, "utf8");
+  const stageHomepage = html.includes('data-race-homepage-mode="coverage"');
   const diary = diaryByLocale[lang];
   const diaryFactCount = diary.entries.reduce(
     (total, entry) => total + entry.facts.length + (entry.notePresentation || [])
@@ -233,9 +234,9 @@ for (const [lang, path] of pages) {
     `${lang}: ожидаются единые SVG-иконки для действий`,
   );
   expect(
-    /<header\b[\s\S]*?<details class="nav-shell"[\s\S]*?<\/header>[\s\S]*?<section class="hero"[\s\S]*?class="hero__media-toggle"/u.test(
+    (stageHomepage || /<header\b[\s\S]*?<details class="nav-shell"[\s\S]*?<\/header>[\s\S]*?<section class="hero"[\s\S]*?class="hero__media-toggle"/u.test(
       html,
-    ) &&
+    )) &&
       !html.match(/<header\b[\s\S]*?<\/header>/u)?.[0].includes('class="hero__media-toggle"'),
     `${lang}: меню относится к шапке, а управление видео — к кадру первого экрана`,
   );
@@ -263,7 +264,7 @@ for (const [lang, path] of pages) {
   const actionCopy =
     lang === "ru"
       ? {
-          plan: "План декабря",
+          plan: stageHomepage ? "Этапы челленджа" : "План декабря",
           diary: "Дневник подготовки",
           diaryTelegram: "Дневник в Telegram",
           discuss: "Обсудить участие",
@@ -271,7 +272,7 @@ for (const [lang, path] of pages) {
           telegram: "Написать в Telegram",
         }
       : {
-          plan: "December plan",
+          plan: stageHomepage ? "Challenge stages" : "December plan",
           diary: "Preparation diary",
           diaryTelegram: "Diary on Telegram",
           discuss: "Discuss a partnership",
@@ -284,15 +285,16 @@ for (const [lang, path] of pages) {
     html,
     "diary-follow__telegram",
   );
-  const heroMarkup = html.slice(html.indexOf('<div class="hero__main">'), html.indexOf('<div class="hero__foot">'));
+  const heroMarkup = html.match(/<section class="hero(?: start-hero)?"[\s\S]*?<\/section>/u)?.[0] || "";
   const heroActionsMarkup = heroMarkup.match(/<div class="hero__actions"[^>]*>[\s\S]*?<\/div>/u)?.[0] || "";
   const heroEvidenceMarkup = heroMarkup.match(/<div class="hero__evidence"[^>]*>[\s\S]*?<\/div>/u)?.[0] || "";
   const interviewMarkup = html.slice(html.indexOf('id="interviews"'), html.indexOf('id="partners"'));
   expect(
-    heroMarkup.includes('class="hero__evidence"') &&
+    (stageHomepage ? heroMarkup.includes('class="start-hero__today"') && heroMarkup.includes('class="start-hero__measure"')
+      : heroMarkup.includes('class="hero__evidence"') &&
       compactMarkupText(heroMarkup).includes("2024") &&
       compactMarkupText(heroMarkup).includes("1111") &&
-      !heroEvidenceMarkup.includes('<a') &&
+      !heroEvidenceMarkup.includes('<a')) &&
       !heroMarkup.includes('class="event-status__meta"') &&
       interviewMarkup.includes('href="https://youtu.be/4H2fddBQ6VQ"') &&
       html.includes('class="proof-sources" id="proof-sources"'),
@@ -320,11 +322,12 @@ for (const [lang, path] of pages) {
       heroPlanAction.includes('data-analytics-goal="project_explore"') &&
       heroPlanAction.includes('icon--down') &&
       compactMarkupText(heroPlanAction) === actionCopy.plan &&
-      heroDiaryAction.includes('href="#diary"') &&
+      (stageHomepage ? !heroDiaryAction && (heroActionsMarkup.match(/<a\b/g) || []).length === 1
+      : heroDiaryAction.includes('href="#diary"') &&
       heroDiaryAction.includes('data-analytics-goal="diary_explore"') &&
       heroDiaryAction.includes('icon--down') &&
       compactMarkupText(heroDiaryAction) === actionCopy.diary &&
-      (heroActionsMarkup.match(/<a\b/g) || []).length === 2,
+      (heroActionsMarkup.match(/<a\b/g) || []).length === 2),
     `${lang}: главное действие ведёт к плану декабря, рядом остаётся вторичный переход в дневник`,
   );
   expect(
@@ -375,7 +378,7 @@ for (const [lang, path] of pages) {
       /<div class="hero__media-controls">([\s\S]*?)<\/div>/u,
     )?.[1] || "";
   expect(
-    heroMediaControls.includes("data-video-toggle") &&
+    (stageHomepage ? !heroMediaControls : heroMediaControls.includes("data-video-toggle")) &&
       !heroMediaControls.includes("data-sound-toggle"),
     `${lang}: управление фоновым видео должно оставаться отдельным контролом первого экрана`,
   );
@@ -398,11 +401,15 @@ for (const [lang, path] of pages) {
   const heroVideoTag =
     html.match(/<video\b[^>]*\bdata-hero-video\b[^>]*>/su)?.[0] || "";
   expect(
-    /\bmuted\b/u.test(heroVideoTag) &&
+    stageHomepage ? !heroVideoTag && heroMarkup.includes('fetchpriority="high"') &&
+      heroMarkup.includes('assets/december-start-desktop.jpg') && heroMarkup.includes('assets/december-start-mobile.jpg') &&
+      /<\/section>\s*<script type="application\/json" id="project-updates-data">[\s\S]*?<\/script>\s*<section class="distance section section--light"/u.test(html.slice(html.indexOf(heroMarkup))) &&
+      !html.includes('id="race-day-01"') :
+      /\bmuted\b/u.test(heroVideoTag) &&
       /\bplaysinline\b/u.test(heroVideoTag) &&
       /\bposter="[^"]+"/u.test(heroVideoTag) &&
       !/\bautoplay\b/u.test(heroVideoTag),
-    `${lang}: фоновое видео должно запускаться только без звука и сохранять постерный fallback`,
+    `${lang}: на старте этапов нужны адаптивное фото и сразу календарь, в подготовке — фоновое видео с постером и без звука`,
   );
   expect(
     (html.match(/\bdata-theme-option="/g) || []).length === 6 &&

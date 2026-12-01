@@ -10,6 +10,10 @@ concurrency:
   group: full-site-checks
   cancel-in-progress: true
 
+# The existing video, countdown and birthday scenarios use the preparation homepage.
+env:
+  DORONIN_HOMEPAGE_FIXTURE: preparation
+
 jobs:
   quality:
     runs-on: ubuntu-latest
