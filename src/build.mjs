@@ -3071,8 +3071,8 @@ function renderDistanceTotal(l) {
     day: "numeric", month: "long", timeZone: "Asia/Dubai",
   }).format(new Date(projectStatus.updatedAt));
   return `<p class="calendar-total" id="distance-history">
-    ${ru ? "Всего пройдено" : "Total ridden"} <strong>${formatProjectNumber(projectStatus.distanceKm, l.lang)} ${l.distance.totalUnit}</strong>
-    <span>${ru ? "на" : "as of"} <time datetime="${projectStatus.updatedAt}">${date}</time></span>
+    <span>${ru ? "Всего пройдено" : "Total ridden"}</span> <strong>${formatProjectNumber(projectStatus.distanceKm, l.lang)} ${l.distance.totalUnit}</strong>
+    <span class="calendar-total__date">${ru ? "на" : "as of"} <time datetime="${projectStatus.updatedAt}">${date}</time></span>
   </p>`;
 }
 

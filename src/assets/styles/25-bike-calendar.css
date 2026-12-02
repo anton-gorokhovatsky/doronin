@@ -123,7 +123,30 @@
   font: 400 var(--type-copy)/var(--leading-copy) var(--body);
 }
 
-.calendar-total > span { color: var(--text-editorial-muted); }
+.calendar-total__date { color: var(--text-editorial-muted); }
+
+@media (min-width: 961px) {
+  :root:not(.text-enlarged) .distance--coverage .bike-calendar {
+    grid-template-columns: var(--layout-columns);
+    column-gap: var(--layout-column-gap);
+    align-items: start;
+  }
+
+  :root:not(.text-enlarged) .distance--coverage .calendar-total {
+    display: grid;
+    grid-column: var(--layout-chapter-meta);
+    gap: 0.1em;
+    padding-block-start: var(--space-pair);
+  }
+
+  :root:not(.text-enlarged) .distance--coverage .calendar-total > strong {
+    font: 650 var(--type-copy-lead)/1.3 var(--body);
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+
+  :root:not(.text-enlarged) .distance--coverage .calendar-program { grid-column: var(--layout-chapter-copy); }
+  :root:not(.text-enlarged) .distance--coverage .calendar-past-days { grid-column: 1 / -1; }
+}
 
 #distance-history { scroll-margin-block-start: var(--space-stack); }
 
