@@ -34,7 +34,7 @@ export const calendarSpecs = [
     path: "/?phase=active#distance",
     locale: "ru",
     theme: "light",
-    target: ".calendar-current",
+    target: '.calendar-program__row[aria-current="step"]',
     expectedPhase: "active",
     expectedCalendarPhase: "active",
     expectedCalendarOpen: true,
@@ -114,11 +114,11 @@ export const calendarSpecs = [
     viewport: { width: 1024, height: 768 },
   },
   {
-    name: "ru-1440-light-bike-calendar-rhythm",
-    path: "/?gate=ru-1440-light-calendar-rhythm#distance",
+    name: "ru-1440-light-bike-calendar-intro",
+    path: "/?gate=ru-1440-light-calendar-intro#distance",
     locale: "ru",
     theme: "light",
-    target: ".calendar-program__rhythm",
+    target: "#distance .section-heading",
     viewport: { width: 1440, height: 900 },
   },
   {

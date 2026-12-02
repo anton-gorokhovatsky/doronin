@@ -8,31 +8,16 @@
 @media (min-width: 961px) {
   .manifesto:has(.return-update:not([hidden])) { grid-template-rows: auto 1fr; row-gap: var(--space-group); }
 }
-.distance-history { margin-top: clamp(2rem, 5vw, 5rem); }
-.distance-history h3 { font: 600 var(--type-copy)/1.3 var(--body); margin: 0 0 1rem; }
-.distance-history__reading { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0.4rem 0.75rem; margin: 0; }
-.distance-history__reading strong { white-space: nowrap; font: 700 clamp(1.25rem, calc(0.75rem + 2vw), 3rem)/1.15 var(--display); }
-.distance-history__unit { font: 600 0.6em/1.15 var(--body); }
-.distance-history__track { height: 0.25rem; margin: 1.5rem 0; background: color-mix(in srgb, currentColor 15%, transparent); }
-.distance-history__track span { display: block; height: 100%; background: currentColor; }
-.distance-history__stamp { color: var(--text-muted); font-size: var(--type-service); }
-.distance-history details { margin-top: 1.5rem; }
-.distance-history ol { list-style: none; padding: 0; max-width: 65ch; }
-.distance-history li { display: grid; gap: 0.4rem; margin-top: 1.5rem; font-size: var(--type-service); }
-.distance-history li p { margin: 0; }
-.distance-history a { color: inherit; text-decoration: underline; text-underline-offset: 0.2em; }
 .hero-peaks__confirmed { fill: none; stroke: var(--acid); stroke-width: 3; vector-effect: non-scaling-stroke; }
 .hero-peaks.has-confirmed-distance .hero-peaks__route { opacity: 0.35; }
 
-.distance-history a { display: inline-flex; align-items: baseline; gap: 0.35em; }
-.distance-history a svg { width: 0.8em; height: 0.8em; }
 /* Small editorial links use the same stationary underline as other sources. */
-:is(.return-update__links, .distance-history) a:focus-visible {
+.return-update__links a:focus-visible {
   text-decoration: underline;
   text-decoration-thickness: 2px;
 }
 @media (hover: hover) and (pointer: fine) {
-  :is(.return-update__links, .distance-history) a:hover {
+  .return-update__links a:hover {
     text-decoration: underline;
     text-decoration-thickness: 2px;
   }

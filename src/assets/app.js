@@ -897,46 +897,6 @@ if (eventStatus) {
           segment.removeAttribute("aria-current");
         }
       }
-
-      const calendarCurrent = document.querySelector("[data-calendar-current]");
-
-      if (calendarCurrent) {
-        calendarCurrent.hidden = !currentSegment;
-
-        if (currentSegment) {
-          const currentLink = calendarCurrent.querySelector(
-            "[data-calendar-current-link]",
-          );
-          const currentDate = calendarCurrent.querySelector(
-            "[data-calendar-current-date]",
-          );
-          const currentTitle = calendarCurrent.querySelector(
-            "[data-calendar-current-title]",
-          );
-          const currentValue = calendarCurrent.querySelector(
-            "[data-calendar-current-value]",
-          );
-
-          if (currentLink) currentLink.href = `#${currentSegment.id}`;
-          if (currentDate) {
-            currentDate.textContent = currentSegment.dataset.calendarKind === "base"
-              ? new Intl.DateTimeFormat(eventStatus.dataset.lang === "ru" ? "ru-RU" : "en-US", {
-                day: "numeric", month: "long", timeZone: "Asia/Dubai",
-              }).format(now).replace(/ /g, "\u00a0")
-              : currentSegment.dataset.calendarDate || "";
-          }
-          if (currentTitle) {
-            currentTitle.textContent = currentSegment.dataset.calendarKind === "base"
-              ? currentSegment.dataset.calendarDayLabel
-              : currentSegment.dataset.calendarLabel || "";
-          }
-          if (currentValue) {
-            currentValue.textContent = (hasRaceCoverage
-              ? currentSegment.dataset.calendarReading
-              : currentSegment.dataset.calendarValue) || "";
-          }
-        }
-      }
     }
 
     syncOpticalStart(value);
@@ -960,6 +920,7 @@ if (eventStatus) {
         reachGoal("calendar_open", { phase: calendarPhase });
         calendarOpenTracked = true;
       }
+      if (hasRaceCoverage) return;
       // Wait for the native disclosure to open. Automatic phase changes do not scroll.
       requestAnimationFrame(() => {
         if (!calendarDetails.open) return;

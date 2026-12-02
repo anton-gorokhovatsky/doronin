@@ -45,8 +45,7 @@
   .calendar-program__today,
   .calendar-program__name,
   .calendar-program__distance > strong,
-  .calendar-program__cumulative > span,
-  .calendar-program__rhythm > div > * {
+  .calendar-program__cumulative > span {
     text-box: trim-start cap alphabetic;
   }
 

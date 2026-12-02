@@ -77,7 +77,7 @@ export async function readScreenshotMetrics(page) {
         '.calendar-program__row[aria-current="step"]',
       ).length,
       calendarCurrentVisible: (() => {
-        const current = document.querySelector("[data-calendar-current]");
+        const current = document.querySelector('.calendar-program__row[aria-current="step"] [data-calendar-today]');
         if (!current || current.hidden) return false;
         const rect = current.getBoundingClientRect();
         return rect.width > 0 && rect.height > 0;

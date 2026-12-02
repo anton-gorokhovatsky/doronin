@@ -6,6 +6,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { createDiaryContent } from "./content/diary/index.mjs";
+import secondDayStory from "./content/december/2026-12-02.mjs";
 import { validateProjectPlan } from "./project-plan-validation.mjs";
 import { validateProjectStatus, currentProjectStatus } from "./project-status-validation.mjs";
 import { dubaiClock, lightPalette } from "./assets/dubai-light.js";
@@ -269,11 +270,11 @@ const locales = {
         "11 111 км — не авантюра, а новый масштаб уже работающей формулы: предельная дистанция, честный герой и история, за которой хочется следить до конца.",
     },
     distance: {
-      eyebrow: "Декабрь 2026 · 31 день",
+      eyebrow: "Декабрь 2026",
       title: "Каждый этап длиннее",
       stravaCta: "Виктор в Strava",
       intro:
-        "Между специальными этапами Виктор продолжает базовые дневные заезды. Три самых длинных этапа — отдельные непрерывные заезды без ночного сна и деления на суточные части.",
+        "Между специальными этапами у Виктора 20 дней по 333 км и два по 338 км. Каждый из трёх самых длинных этапов он проходит за один непрерывный заезд без ночного сна.",
       totalLabel: "Общая дистанция",
       totalValue: "11 111",
       totalUnit: "км",
@@ -281,9 +282,9 @@ const locales = {
       baseLabel: "Межэтапный блок",
       baseDayLabel: "Базовый день",
       plannedTotalLabel: "Всего по плану",
-      calendarDateColumn: "Дата и этап",
+      plannedTotalAtDate: date => `По плану к ${date}`,
+      calendarDateColumn: "Дата",
       calendarDistanceColumn: "Дистанция, км",
-      calendarTotalColumn: "План к этой дате, км",
       plannedMonthLabel: "По плану за декабрь",
       openStageLabel: "Открыть этап в календаре",
       continuousLabel: "Один непрерывный заезд",
@@ -292,20 +293,17 @@ const locales = {
       totalBlockLabel: "за блок",
       baseSummary: "22 базовых дня",
       specialSummary: "5 специальных этапов",
-      rhythmTitle: "Ритм до финала",
-      rhythmText:
-        "20 базовых дней — по 333 км; ещё два — по 338 км. Перед финальным этапом Виктор набирает ровно 10 000 км. Финальный этап — непрерывный заезд на 1111 км.",
       calendarFarTitle: "Полный календарь декабря",
       calendarFarMeta: "1–31 декабря",
       calendarNearTitle: "План декабря",
       calendarNearMeta: "1–31 декабря",
-      calendarActiveTitle: "Календарь прохождения",
+      calendarActiveTitle: "План и результаты",
       calendarActiveMeta: "1–31 декабря",
       calendarFinishedTitle: "Архив плана декабря",
       calendarFinishedMeta:
         "Для сравнения с подтверждённым результатом",
       pastDays: "Прошедшие дни",
-      currentStageLabel: "Текущий этап",
+      riddenLabel: "пройдено",
       todayLabel: "Сегодня",
       formulaLabel: "7336 плюс 3775 равно 11 111 километров",
       formulaBase: "7336",
@@ -705,11 +703,11 @@ const locales = {
         "11,111 km is not a stunt. It is the next scale of a model that already works: an extreme distance, an honest protagonist, and a story worth following to the end.",
     },
     distance: {
-      eyebrow: "December 2026 · 31 days",
+      eyebrow: "December 2026",
       title: "Each stage is longer",
       stravaCta: "Victor on Strava",
       intro:
-        "Between special stages, Victor continues his daily base rides. The three longest stages are separate continuous rides, without overnight sleep or division into daily legs.",
+        "Between special stages, Victor has 20 days of 333 km and two of 338 km. He rides each of the three longest stages in one continuous effort, without sleeping overnight.",
       totalLabel: "Total distance",
       totalValue: "11,111",
       totalUnit: "km",
@@ -717,9 +715,9 @@ const locales = {
       baseLabel: "Base block",
       baseDayLabel: "Base day",
       plannedTotalLabel: "Planned total",
-      calendarDateColumn: "Date and stage",
+      plannedTotalAtDate: date => `Plan by ${date}`,
+      calendarDateColumn: "Date",
       calendarDistanceColumn: "Distance, km",
-      calendarTotalColumn: "Planned total by date, km",
       plannedMonthLabel: "Planned for December",
       openStageLabel: "Open this stage in the calendar",
       continuousLabel: "One continuous ride",
@@ -728,19 +726,16 @@ const locales = {
       totalBlockLabel: "for the block",
       baseSummary: "22 base days",
       specialSummary: "5 special stages",
-      rhythmTitle: "The rhythm before the final stage",
-      rhythmText:
-        "Twenty base days cover 333 km each; two more cover 338 km. Before the final stage, Victor reaches exactly 10,000 km. The final stage is a continuous 1111 km ride.",
       calendarFarTitle: "Full December calendar",
       calendarFarMeta: "December 1–31",
       calendarNearTitle: "December plan",
       calendarNearMeta: "December 1–31",
-      calendarActiveTitle: "Race calendar",
+      calendarActiveTitle: "Plan and results",
       calendarActiveMeta: "December 1–31",
       calendarFinishedTitle: "December plan archive",
       calendarFinishedMeta: "For comparison with the verified result",
       pastDays: "Previous days",
-      currentStageLabel: "Current stage",
+      riddenLabel: "ridden",
       todayLabel: "Today",
       formulaLabel: "7336 plus 3775 equals 11,111 kilometres",
       formulaBase: "7336",
@@ -1239,7 +1234,7 @@ function formatCalendarRange(segment, lang) {
   return `${formatCalendarDate(segment.startDate, lang)}–${formatCalendarDate(segment.endDate, lang)}`;
 }
 
-function renderCalendarSegments(plan, l, openingDay) {
+function renderCalendarSegments(plan, l, openingDay, firstRowShowsTotal) {
   const firstRaceDay = openingDay && publishedRaceDays[0];
   let cumulativeDistance = 0;
 
@@ -1252,35 +1247,18 @@ function renderCalendarSegments(plan, l, openingDay) {
       const label = segment.kind === "special" ? l.distance.specialLabel : l.distance.baseLabel;
       const continuous = segment.kind === "special" && segment.calendarDays > 1;
       const calendarDate = formatCalendarRange(segment, l.lang);
-      const calendarValue = `${value}\u00a0${l.distance.totalUnit}${segment.kind === "base" ? ` ${l.distance.dailyLabel}` : ""}`;
-
-      const distance = `<p class="calendar-program__distance"><strong${segment.kind === "special" ? " data-optical-start" : ""}>${value}</strong><span><span class="calendar-program__unit-measure"> ${l.distance.totalUnit}</span>${segment.kind === "base" ? ` ${l.distance.dailyLabel}` : ""}</span></p>`;
-      const ru = l.lang === "ru";
-      const recordedRide = completed ? `<div class="calendar-program__result">
-        <div class="calendar-program__result-heading">
-          <p class="calendar-program__name">${ru ? "Пройдено" : "Distance ridden"}</p>
-          <a class="text-link text-link--dark calendar-program__ride-link" href="#${raceDayId(firstRaceDay)}"><span class="text-link__tail"><span class="text-link__label">${ru ? "Итоги этапа" : "Stage results"}</span>${firstRaceDay === openingDay ? icons.up : icons.down}</span></a>
-        </div>
-        ${distance}
-        <p class="calendar-program__ride-stats">
-          <span>${firstStageRide.movingTime} ${ru ? "в движении" : "moving"}</span>
-          <span>${renderRideSpeed(firstStageRide.averageSpeedKmh, l.lang)} ${ru ? "в среднем" : "average"}</span>
-          <span>${ru ? "Набор высоты" : "Elevation gain"} ${firstStageRide.elevationGainM} ${ru ? "м" : "m"}</span>
-        </p>
-      </div>` : distance;
+      const daily = segment.kind === "base" ? ` ${l.distance.dailyLabel}` : "";
+      const distance = `<p class="calendar-program__distance"${completed && firstRowShowsTotal ? ' id="distance-history"' : ""}>
+        <strong${segment.kind === "special" && !openingDay ? " data-optical-start" : ""}>${value}</strong><span><span class="calendar-program__unit-measure"> ${l.distance.totalUnit}</span>${daily}</span>${completed ? ` <span class="calendar-program__ridden">${l.distance.riddenLabel}</span>` : ""}
+      </p>`;
 
       return `
         <article
           class="calendar-program__row calendar-program__row--${segment.kind}"
           id="calendar-segment-${String(index + 1).padStart(2, "0")}"
           data-calendar-kind="${segment.kind}"
-          data-calendar-day-label="${escapeAttribute(typographText(l.distance.baseDayLabel, l.lang))}"
           data-calendar-start="${segment.startDate}"
           data-calendar-end="${segment.endDate}"
-          data-calendar-date="${escapeAttribute(typographText(calendarDate, l.lang))}"
-          data-calendar-label="${escapeAttribute(typographText(label, l.lang))}"
-          data-calendar-value="${escapeAttribute(typographText(calendarValue, l.lang))}"
-          data-calendar-reading="${escapeAttribute(typographText(completed ? l.hero.stageCompleteLabel : `${ru ? "По плану" : "Planned"} ${calendarValue}`, l.lang))}"
         >
           <div class="calendar-program__event">
             <div class="calendar-program__when">
@@ -1290,8 +1268,8 @@ function renderCalendarSegments(plan, l, openingDay) {
             <p class="calendar-program__name${segment.kind === "base" || continuous ? " sr-only" : ""}">${label}</p>
             ${continuous ? `<p class="calendar-program__note">${l.distance.continuousLabel}</p>` : ""}
           </div>
-          ${recordedRide}
-          <p class="calendar-program__cumulative" data-plan-cumulative="${cumulativeDistance}"><span>${l.distance.plannedTotalLabel}</span><strong><span>${cumulative}</span><span class="calendar-program__total-unit">\u00a0${l.distance.totalUnit}</span></strong></p>
+          ${distance}
+          <p class="calendar-program__cumulative" data-plan-cumulative="${cumulativeDistance}"><span>${l.distance.plannedTotalAtDate(formatCalendarDate(segment.endDate, l.lang))}</span> <strong><span>${cumulative}</span><span class="calendar-program__total-unit">\u00a0${l.distance.totalUnit}</span></strong></p>
         </article>`;
     })
     .join("");
@@ -2168,7 +2146,6 @@ const publishedRaceDays = [{
   date: projectPlan.segments.find(segment => segment.id === "base-02-06").startDate,
   title: { ru: locales.ru.distance.baseDayLabel, en: locales.en.distance.baseDayLabel },
   startLabel: { ru: "Второй день начался", en: "Day two is underway" },
-  actionLabel: { ru: "Фото дня", en: "Ride photos" },
   heroAssets: secondDayAssets,
   heroVersion: secondDayVideoVersion,
   heroScrim: true,
@@ -2194,10 +2171,15 @@ function renderPastDays(days, l) {
 
 function renderSecondDayEpisode(l, episode, archived = false) {
   const { date, day } = episode;
+  const story = secondDayStory[l.lang];
   return renderCurrentDaySection({
     lang: l.lang, day, date, dateLabel: formatCalendarDate(date, l.lang),
     mediaLabel: l.lang === "ru" ? "Фотографии второго дня" : "Photos from day two",
     mediaRoot: `${l.assetBase}assets/${episode.heroAssets}/`, published: true, archived,
+    storyKicker: story.attribution,
+    storyTitle: escapeAttribute(story.title),
+    storyBody: story.paragraphs.map(paragraph => `<p data-author-copy>${escapeAttribute(paragraph)}</p>`).join(""),
+    storySource: secondDayStory.source,
     items: [
       {
         kind: "image", file: "ride-7119.jpg", preview: "ride-7119-preview.webp", width: 2592, height: 1728,
@@ -2361,12 +2343,10 @@ function renderPage(l) {
   const initialNavPreview = menuPreviews[navigation[0][0]];
   const storyAction = latestRaceDay && {
     href: `#${raceDayId(latestRaceDay)}`,
-    label: currentRaceDay ? latestRaceDay.actionLabel?.[l.lang] ?? l.hero.stageStoryLabel : l.hero.datedStoryLabel(formatCalendarDate(latestRaceDay.date, l.lang)),
+    label: currentRaceDay ? l.hero.stageStoryLabel : l.hero.datedStoryLabel(formatCalendarDate(latestRaceDay.date, l.lang)),
   };
-  const progress = `<div class="calendar-progress" data-distance-progress-slot="calendar">${renderDistanceHistory(l)}</div>`;
-  const currentCalendarReading = `<span data-calendar-current-date></span>
-    <strong data-calendar-current-title></strong>
-    <span data-calendar-current-value></span>`;
+  const firstRowShowsTotal = Boolean(openingStage && projectHistory.entries.length === 1 && firstStageRide.result);
+  const distanceTotal = firstRowShowsTotal ? "" : renderDistanceTotal(l);
   const footerAction = `<a class="site-footer__cta action-primary" href="${storyAction?.href ?? "#diary"}" data-analytics-goal="diary_explore">
     ${storyAction?.label ?? l.footer.diaryCta}${icons.up}
   </a>`;
@@ -2611,34 +2591,22 @@ function renderPage(l) {
 
     ${openingStage ? "" : renderManifesto(l)}
 
-    <section class="distance section section--light" id="distance" aria-labelledby="distance-title">
+    <section class="distance section section--light${openingStage ? " distance--coverage" : ""}" id="distance" aria-labelledby="distance-title">
       <div class="section-heading">
         ${renderChapterLabel(l, "#distance", l.distance.eyebrow, true)}
         <div>
           <h2 id="distance-title">${openingStage ? l.hero.stageAction : l.distance.title}</h2>
           <p>${l.distance.intro}</p>
-          <a class="text-link text-link--dark" href="${shared.viktorStravaHref}" target="_blank" rel="noopener noreferrer">
+          ${openingStage ? "" : `<a class="text-link text-link--dark" href="${shared.viktorStravaHref}" target="_blank" rel="noopener noreferrer">
             ${renderExternalLinkLabel(l.distance.stravaCta)}
-          </a>
+          </a>`}
         </div>
       </div>
       <div class="bike-calendar"${latestRaceDay && !pastDays.length ? ' id="december-archive"' : ""}>
         ${openingStage ? "" : `<ol class="calendar-poster" aria-label="${l.distance.specialSummary}">
           ${renderSpecialSequence(projectPlan, l)}
         </ol>`}
-        <aside class="calendar-current" data-calendar-current hidden>
-          <p>${l.distance.currentStageLabel}</p>
-          ${openingStage ? `<div class="calendar-current__content">
-            <p class="calendar-current__reading">${currentCalendarReading}</p>
-            <a class="text-link text-link--dark calendar-current__link" href="#distance" data-calendar-current-link>
-              <span class="text-link__tail"><span class="text-link__label">${l.lang === "ru" ? "В календаре" : "In the calendar"}</span>${icons.down}</span>
-            </a>
-          </div>` : `<a href="#distance" data-calendar-current-link>
-            ${currentCalendarReading}
-            ${icons.down}
-          </a>`}
-        </aside>
-        ${openingStage ? progress : ""}
+        ${distanceTotal}
         <details
           class="bike-calendar__details calendar-program"
           open
@@ -2648,7 +2616,7 @@ function renderPage(l) {
           data-calendar-near-days="${shared.calendarNearStartDays}"
         >
           ${renderDisclosureCommand(openingStage ? l.distance.calendarActiveTitle : l.distance.calendarFarTitle, {
-            meta: openingStage ? l.distance.calendarActiveMeta : l.distance.calendarFarMeta,
+            meta: openingStage ? undefined : l.distance.calendarFarMeta,
             labelAttributes: ` data-calendar-phase-copy
               data-far="${escapeAttribute(l.distance.calendarFarTitle)}"
               data-near="${escapeAttribute(l.distance.calendarNearTitle)}"
@@ -2661,25 +2629,18 @@ function renderPage(l) {
               data-finished="${escapeAttribute(l.distance.calendarFinishedMeta)}"`,
           })}
           <div class="calendar-program__body">
-            <div class="calendar-program__rhythm">
-              <div>
-                <p>${l.distance.rhythmTitle}</p>
-                <span>${l.distance.rhythmText}</span>
-              </div>
-            </div>
             <div class="calendar-program__list">
               <div class="calendar-program__columns" aria-hidden="true">
                 <span>${l.distance.calendarDateColumn}</span>
                 <span>${l.distance.calendarDistanceColumn}</span>
-                <span>${l.distance.calendarTotalColumn}</span>
+                <span>${l.distance.plannedTotalLabel}, ${l.distance.totalUnit}</span>
               </div>
-              ${renderCalendarSegments(projectPlan, l, openingDay)}
+              ${renderCalendarSegments(projectPlan, l, openingDay, firstRowShowsTotal)}
             </div>
           </div>
         </details>
         ${pastDays.length ? renderPastDays(pastDays, l) : ""}
       </div>
-      ${openingStage ? "" : progress}
       ${renderRideFilm(l, rideRecord, rideTiming, assetVersion, mediaIcons.toggle, icons.external,
         openingStage ? renderDisclosureCommand : null)}
     </section>
@@ -2982,20 +2943,16 @@ function renderMenuWeather(l) {
   </div>`;
 }
 
-function renderDistanceHistory(l) {
+function renderDistanceTotal(l) {
   if (!projectStatus.verified) return '';
-  const ru = l.lang === 'ru';
-  const km = ru ? 'км' : 'km';
-  const date = iso => new Intl.DateTimeFormat(ru ? 'ru-RU' : 'en-GB', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Dubai' }).format(new Date(iso));
-  return `<aside class="distance-history" id="distance-history" aria-labelledby="distance-history-title">
-    <h3 id="distance-history-title">${ru ? 'След дистанции' : 'The distance so far'}</h3>
-    <p class="distance-history__reading"><strong><span data-optical-start>${formatProjectNumber(projectStatus.distanceKm, l.lang)}</span> <span class="distance-history__unit">${km}</span></strong><span>${ru ? 'подтверждено' : 'confirmed'}</span></p>
-    <div class="distance-history__track" role="meter" aria-label="${ru ? 'Подтверждённая дистанция' : 'Confirmed distance'}" aria-valuemin="0" aria-valuemax="${projectPlan.targetDistanceKm}" aria-valuenow="${projectStatus.distanceKm}"><span style="width:${projectStatus.distanceKm / projectPlan.targetDistanceKm * 100}%"></span></div>
-    <p class="distance-history__stamp"><time datetime="${projectStatus.updatedAt}">${date(projectStatus.updatedAt)}</time> · ${ru ? 'местное время' : 'local time'}</p>
-    <details>${renderDisclosureCommand(`${ru ? 'Подтверждённые отметки' : 'Confirmed updates'} · ${projectHistory.entries.length}`)}
-      <ol>${[...projectHistory.entries].reverse().map(entry => `<li><time datetime="${entry.updatedAt}">${date(entry.updatedAt)}</time><strong>${formatProjectNumber(entry.distanceKm, l.lang)} ${km}</strong>${entry.note[l.lang] ? `<p>${escapeAttribute(entry.note[l.lang])}</p>` : ''}<a href="${escapeAttribute(entry.source.url)}" target="_blank" rel="noopener noreferrer">${escapeAttribute(entry.source.label[l.lang])}${icons.external}</a></li>`).join('')}</ol>
-    </details>
-  </aside>`;
+  const ru = l.lang === "ru";
+  const date = new Intl.DateTimeFormat(ru ? "ru-RU" : "en-US", {
+    day: "numeric", month: "long", timeZone: "Asia/Dubai",
+  }).format(new Date(projectStatus.updatedAt));
+  return `<p class="calendar-total" id="distance-history">
+    ${ru ? "Всего пройдено" : "Total ridden"} <strong>${formatProjectNumber(projectStatus.distanceKm, l.lang)} ${l.distance.totalUnit}</strong>
+    <span>${ru ? "на" : "as of"} <time datetime="${projectStatus.updatedAt}">${date}</time></span>
+  </p>`;
 }
 
 function renderDubaiLight(l, live) {

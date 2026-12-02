@@ -20,20 +20,16 @@ export async function checkAnalyticsAndPhases({ page, origin, testCase, prefix }
       calendarPhases.push(
         await page.evaluate((phaseName) => {
           const details = document.querySelector("[data-calendar-details]");
-          const current = document.querySelector("[data-calendar-current]");
+          const current = details?.querySelector('[aria-current="step"]');
           return {
             calendarPhase: document.body.dataset.calendarPhase,
             calendarReady: document.body.dataset.calendarReady,
             currentCount: document.querySelectorAll(
               '.calendar-program__row[aria-current="step"]',
             ).length,
-            currentHidden: current?.hidden ?? true,
-            currentHref: current
-              ?.querySelector("[data-calendar-current-link]")
-              ?.getAttribute("href"),
-            currentDate: current?.querySelector("[data-calendar-current-date]")?.textContent.replace(/\s+/g, " ").trim(),
-            currentTitle: current?.querySelector("[data-calendar-current-title]")?.textContent.trim(),
-            currentValue: current?.querySelector("[data-calendar-current-value]")?.textContent.replace(/\s+/g, " ").trim(),
+            todayVisible: current?.querySelector("[data-calendar-today]")?.hidden === false,
+            todayId: current?.id,
+            todayValue: current?.querySelector(".calendar-program__distance")?.textContent.replace(/\s+/g, " ").trim(),
             name: phaseName,
             open: details?.open ?? false,
             projectPhase: document.body.dataset.projectPhase,
@@ -56,17 +52,15 @@ export async function checkAnalyticsAndPhases({ page, origin, testCase, prefix }
         active.calendarPhase === "active" &&
         active.open === true &&
         active.currentCount === 1 &&
-        active.currentHidden === false &&
-        active.currentHref === "#calendar-segment-06" &&
-        active.currentDate === "15 декабря" &&
-        active.currentTitle === "Базовый день" &&
-        active.currentValue === "333 км в день" &&
-        active.title === "Календарь прохождения" &&
+        active.todayVisible === true &&
+        active.todayId === "calendar-segment-06" &&
+        active.todayValue === "333 км в день" &&
+        active.title === "План и результаты" &&
         finished.projectPhase === "finished" &&
         finished.calendarPhase === "finished" &&
         finished.open === true &&
         finished.currentCount === 0 &&
-        finished.currentHidden === true &&
+        finished.todayVisible === false &&
         finished.title === "Архив плана декабря",
       `${prefix}: calendar phase contract regressed (${JSON.stringify(calendarPhases)})`,
     );

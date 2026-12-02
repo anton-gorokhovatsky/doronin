@@ -3,6 +3,8 @@
   margin-bottom: clamp(2rem, calc(1rem + 3vw), 4rem);
 }
 
+.distance--coverage .section-heading { margin-block-end: var(--space-stack); }
+
 /* A chapter number next to the month reads as a calendar date. */
 .distance .section-heading > .section-label > span {
   display: none;
@@ -112,75 +114,18 @@
   content: "";
 }
 
-.bike-calendar > .calendar-progress .distance-history {
-  margin-block-start: 0;
-}
-
-.calendar-current[hidden],
-.calendar-program__today[hidden],
-.calendar-progress:empty {
+.calendar-program__today[hidden] {
   display: none;
 }
 
-.calendar-current {
-  display: grid;
-  grid-template-columns: var(--calendar-date-column) minmax(0, 1fr);
-  gap: clamp(1rem, calc(0.5rem + 2vw), 3rem);
-  align-items: baseline;
-}
-
-.calendar-current > p {
+.calendar-total {
   margin: 0;
-  font-size: var(--type-service);
-  line-height: 1.4;
-  color: var(--text-editorial-muted);
+  font: 400 var(--type-copy)/var(--leading-copy) var(--body);
 }
 
-.calendar-current > a {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.55rem 1.25rem;
-  min-width: 0;
-  padding-block: 0.4rem;
-  font-size: clamp(1rem, calc(0.85rem + 0.5vw), 1.35rem);
-  line-height: 1.35;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.22em;
-}
+.calendar-total > span { color: var(--text-editorial-muted); }
 
-.calendar-current > a > strong {
-  font-weight: 650;
-}
-
-.calendar-current > a > .icon {
-  width: 1rem;
-  height: 1rem;
-  align-self: center;
-}
-
-.calendar-current__content {
-  display: grid;
-  justify-items: start;
-  gap: var(--space-pair);
-  min-inline-size: 0;
-}
-
-.calendar-current__reading {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.4em 0.8em;
-  margin: 0;
-}
-
-.calendar-current__reading > strong { font-weight: 650; }
-
-.calendar-current .calendar-current__link {
-  min-height: 2.75rem;
-  margin-block-start: 0;
-  text-transform: none;
-}
+#distance-history { scroll-margin-block-start: var(--space-stack); }
 
 .calendar-program {
   --disclosure-line: color-mix(in srgb, var(--text-editorial) 24%, transparent);
@@ -188,32 +133,8 @@
 }
 
 .calendar-program__body {
-  display: grid;
-  gap: clamp(1.8rem, calc(1rem + 2vw), 3rem);
   min-width: 0;
-  padding-block: clamp(1.5rem, calc(1rem + 1.2vw), 2.5rem);
-}
-
-.calendar-program__rhythm > div {
-  display: grid;
-  grid-template-columns: var(--calendar-date-column) minmax(0, 1fr);
-  gap: clamp(1rem, calc(0.5rem + 2vw), 3rem);
-  align-items: start;
-}
-
-.calendar-program__rhythm p {
-  margin: 0;
-  font-size: clamp(1rem, calc(0.8rem + 0.4vw), 1.2rem);
-  font-weight: 650;
-  line-height: 1.4;
-}
-
-.calendar-program__rhythm span {
-  display: block;
-  max-width: 65ch;
-  font-size: clamp(0.95rem, calc(0.8rem + 0.3vw), 1.1rem);
-  color: var(--text-editorial-muted);
-  line-height: 1.5;
+  padding-block: var(--space-pair) var(--space-stack);
 }
 
 .calendar-program__list {
@@ -228,6 +149,31 @@
   align-items: start;
   gap: 1rem clamp(1rem, calc(0.5rem + 2vw), 3rem);
   min-width: 0;
+}
+
+.distance--coverage .calendar-program > .disclosure-command {
+  display: flex;
+  inline-size: fit-content;
+  min-block-size: 2.75rem;
+  gap: var(--space-pair);
+  font: 650 var(--type-copy)/1.35 var(--body);
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.distance--coverage :is(.calendar-program__columns, .calendar-program__row) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: var(--layout-column-gap);
+}
+
+.distance--coverage .calendar-program__row {
+  align-items: first baseline;
+  padding-block: var(--space-stack);
+}
+
+.calendar-program__distance > .calendar-program__ridden {
+  margin-inline-start: 0.45em;
+  color: var(--text-editorial-muted);
 }
 
 .calendar-program__columns {
@@ -328,6 +274,11 @@
   padding-block: clamp(1.65rem, calc(1rem + 1.5vw), 2.5rem);
 }
 
+.distance--coverage .calendar-program__row--special .calendar-program__distance > strong {
+  font: 650 var(--type-copy)/1.4 var(--body);
+  letter-spacing: normal;
+}
+
 .calendar-program__cumulative {
   display: grid;
   gap: 0.4rem;
@@ -360,23 +311,6 @@
   font-size: var(--type-service);
   font-weight: 450;
   line-height: 1.4;
-}
-
-.calendar-program__total {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 0.75rem 2rem;
-  margin: 0;
-  font-size: clamp(1rem, calc(0.8rem + 0.5vw), 1.3rem);
-  line-height: 1.4;
-}
-
-.calendar-program__total > strong {
-  font-weight: 750;
-  font-variant-numeric: lining-nums tabular-nums;
-  white-space: nowrap;
 }
 
 /* Shared headings carry units only while the values form visible columns.
@@ -418,16 +352,6 @@
     padding-block: 1.4rem;
   }
 
-  .calendar-current,
-  .calendar-program__rhythm > div {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0.65rem;
-  }
-
-  .calendar-current > a {
-    gap: 0.55rem 0.8rem;
-  }
-
   .calendar-program__row {
     grid-template-columns: minmax(0, 1fr);
     gap: 0.55rem;
@@ -464,11 +388,28 @@
   .calendar-program__row--special .calendar-program__distance > strong {
     font-size: clamp(1.7rem, calc(1rem + 2.7vw), 2.5rem);
   }
+
+  :root:not(.text-enlarged) .distance--coverage .calendar-program__row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas: "event distance" "event cumulative";
+    align-items: start;
+    gap: 0.25em var(--space-pair);
+  }
+
+  :root:not(.text-enlarged) .distance--coverage .calendar-program__event { grid-area: event; }
+  :root:not(.text-enlarged) .distance--coverage .calendar-program__distance { grid-area: distance; }
+  :root:not(.text-enlarged) .distance--coverage .calendar-program__cumulative {
+    grid-area: cumulative;
+    margin-block-start: 0;
+  }
+
+  .distance--coverage .calendar-program__distance {
+    flex-wrap: wrap;
+    margin-block-start: 0;
+  }
 }
 
 :root.text-enlarged .calendar-poster__row,
-:root.text-enlarged .calendar-current,
-:root.text-enlarged .calendar-program__rhythm > div,
 :root.text-enlarged .calendar-program__row {
   grid-template-columns: minmax(0, 1fr);
   gap: 0.8rem;
@@ -498,45 +439,4 @@
   font-size: clamp(1.5rem, calc(1rem + 2vw), 2.4rem);
 }
 
-.calendar-program__result {
-  display: grid;
-  align-content: start;
-  gap: var(--space-pair);
-}
-
-.calendar-program__ride-stats {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25em var(--space-stack);
-  margin: 0;
-  color: var(--text-editorial-muted);
-  font-size: var(--type-service);
-  line-height: 1.45;
-}
-
 .ride-speed { white-space: nowrap; }
-
-@media (min-width: 721px) {
-  :root:not(.text-enlarged) .calendar-program__row:has(> .calendar-program__result) {
-    align-items: first baseline;
-  }
-}
-
-.calendar-program__result-heading {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.25em var(--space-stack);
-}
-
-.calendar-program__result-heading .calendar-program__ride-link {
-  margin: 0;
-  font-size: var(--type-service);
-  font-weight: 500;
-  letter-spacing: 0;
-  text-transform: none;
-}
-
-:root.text-enlarged .calendar-program__row--special .calendar-program__result .calendar-program__distance > strong {
-  font-size: min(var(--type-number-proof), 13vw);
-}

@@ -47,7 +47,7 @@ export function renderCurrentDay({lang, media, story, plan, mediaRoot}) {
 // Shared by the rehearsal and the published stage, with each one's own content.
 export function renderCurrentDaySection({
   lang, day, date, dateLabel, status, mediaLabel, items, mediaRoot, summary = '',
-  storyTitle, storyBody, previousStory, source, storySource, published = false, details = '', archived = false,
+  storyTitle, storyBody, storyKicker, previousStory, source, storySource, published = false, details = '', archived = false,
 }) {
   const en = lang === 'en';
   const text = en ? {
@@ -63,7 +63,7 @@ export function renderCurrentDaySection({
   const dayTitleId = `lab-day-title${suffix}`;
   const storyTitleId = published ? `life-story-title${suffix}` : 'lab-story-title';
   const story = storyTitle && storyBody
-    ? `<aside class="lab-story" id="life-story-${day}" aria-labelledby="${storyTitleId}"><p class="lab-story__kicker">${text.remembered}</p><h3 class="lab-story__title" id="${storyTitleId}"${published ? ' data-author-copy' : ''}>${storyTitle}</h3><div class="lab-story__body">${storyBody}${previousStory ? `<nav class="lab-footer" aria-label="${text.older}"><a href="${previousStory.href}" class="lab-previous"><span>${text.older}</span><strong>${icon('left')}${esc(previousStory.title)}</strong></a></nav>` : ''}</div></aside>` : '';
+    ? `<aside class="lab-story" id="life-story-${day}" aria-labelledby="${storyTitleId}"><p class="lab-story__kicker">${esc(storyKicker ?? text.remembered)}</p><h3 class="lab-story__title" id="${storyTitleId}"${published ? ' data-author-copy' : ''}>${storyTitle}</h3><div class="lab-story__body">${storyBody}${previousStory ? `<nav class="lab-footer" aria-label="${text.older}"><a href="${previousStory.href}" class="lab-previous"><span>${text.older}</span><strong>${icon('left')}${esc(previousStory.title)}</strong></a></nav>` : ''}</div></aside>` : '';
   const frames = items.map((item, index) => {
     const firstPreview = item.preview && !archived && index === 0;
     const loading = !firstPreview && (archived || item.preview) ? ' loading="lazy"' : '';

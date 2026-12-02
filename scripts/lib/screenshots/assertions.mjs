@@ -61,7 +61,7 @@ export async function assertScreenshotMetrics(page, metrics, spec) {
   if (spec.expectCalendarCurrent) {
     expect(
       metrics.calendarCurrentCount === 1 && metrics.calendarCurrentVisible,
-      `${spec.name}: current planned stage is not visible and linked to one card`,
+      `${spec.name}: exactly one calendar row must visibly mark today`,
     );
   }
   if (spec.theme === "dark") {

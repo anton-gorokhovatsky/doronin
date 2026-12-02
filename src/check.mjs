@@ -581,8 +581,9 @@ for (const [lang, path] of pages) {
       /\sopen(?=\s|>)/u.test(calendarDisclosure) &&
       html.includes('data-calendar-ready="false"') &&
       html.includes('data-calendar-near-days="30"') &&
-      html.includes("data-calendar-current") &&
-      (html.match(/data-calendar-phase-copy/g) || []).length === 2 &&
+      !html.includes("data-calendar-current-link") &&
+      !html.includes("calendar-program__rhythm") &&
+      (html.match(/data-calendar-phase-copy/g) || []).length === (stageHomepage ? 1 : 2) &&
       (html.match(/class="calendar-program__row calendar-program__row--/g) || [])
         .length === projectPlan.segments.length &&
       (html.match(/id="calendar-segment-\d{2}"/g) || []).length ===
@@ -593,6 +594,10 @@ for (const [lang, path] of pages) {
         html.includes(`>${distance}</strong>`),
       ),
     `${lang}: полный календарь раскрыт в исходном HTML и содержит все сегменты плана`,
+  );
+  expect(
+    (html.match(/id="distance-history"/g) || []).length === (projectStatus.entries.length > 0 ? 1 : 0),
+    `${lang}: подтверждённая дистанция имеет единственное место и сохраняет прямой адрес`,
   );
   let plannedDistance = 0;
   const expectedCumulative = projectPlan.segments.map((segment) => plannedDistance += segment.totalDistanceKm);
