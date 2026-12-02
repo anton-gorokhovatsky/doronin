@@ -2272,6 +2272,16 @@ function renderSecondDayEpisode(l, episode, archived = false) {
         ru: "Трое велосипедистов едут мимо цветов и высоток в Дубае",
         en: "Three cyclists ride past flowers and high-rises in Dubai",
       },
+      {
+        kind: "image", file: "ride-7164.webp", preview: "ride-7164-preview.webp", width: 2400, height: 1600,
+        ru: "Виктор на велосипеде в профиль на фоне цветущих кустов",
+        en: "Victor on his bike in profile beside flowering shrubs",
+      },
+      {
+        kind: "image", file: "ride-7152.webp", preview: "ride-7152-preview.webp", width: 1600, height: 2400,
+        ru: "Виктор в аэропосадке едет мимо дубайских высоток",
+        en: "Victor rides past Dubai’s high-rises in an aero position",
+      },
     ],
   });
 }
