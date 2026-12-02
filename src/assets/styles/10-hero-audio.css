@@ -31,8 +31,13 @@
 
 .start-hero .hero__veil,
 :root[data-dubai-light] .start-hero .hero__veil {
-  background: linear-gradient(0deg, rgb(2 16 12 / 0.42), transparent 68%),
+  background: var(--start-hero-copy-scrim, none),
+    linear-gradient(0deg, rgb(2 16 12 / 0.42), transparent 68%),
     var(--dubai-ambient, transparent), var(--hero-veil);
+}
+
+.start-hero[data-hero-scrim] {
+  --start-hero-copy-scrim: radial-gradient(ellipse 42% 34% at 76% 51%, rgb(2 16 12 / 0.5), transparent);
 }
 
 .start-hero .hero__content {
@@ -57,7 +62,7 @@
 }
 .start-hero__opening { grid-column: 1 / span 6; min-width: 0; }
 @media (min-width: 961px) {
-  :root:not(.text-enlarged) [data-day-plan-only] .start-hero__opening { grid-column: 1 / span 8; }
+  :root:not(.text-enlarged) .start-hero:is([data-day-plan-only], :has([data-stage-started])) .start-hero__opening { grid-column: 1 / span 8; }
 }
 .start-hero__meta {
   display: grid;
@@ -89,6 +94,7 @@
   font-size: min(var(--stage-number-size), 14cqi);
 }
 .start-hero__planned { display: block; margin: 0 0 var(--space-pair); font: 450 var(--type-service-strong)/1.4 var(--body); }
+.start-hero__today[data-stage-started] .start-hero__planned { margin: 0; font-size: var(--type-copy-lead); }
 .start-hero .hero__actions {
   flex-direction: column;
   align-items: flex-start;
@@ -153,6 +159,10 @@
 :root.text-enlarged .start-hero .hero-peaks__labels li { position: static; transform: none; }
 
 @media (max-width: 960px) {
+  .start-hero[data-hero-scrim] {
+    --start-hero-copy-scrim: linear-gradient(180deg, transparent 10svh, rgb(2 16 12 / 0.62) 34svh,
+      rgb(2 16 12 / 0.62) 64svh, transparent 94svh);
+  }
   .start-hero .hero__content { grid-template-columns: minmax(0, 1fr); }
   .start-hero__opening, .start-hero__today { grid-column: 1; }
   .start-hero .hero__title { font-size: var(--type-display-statement); }
@@ -166,7 +176,8 @@
 @media (max-width: 640px) {
   .start-hero .hero__veil,
   :root[data-dubai-light] .start-hero .hero__veil {
-    background: linear-gradient(180deg, rgb(2 16 12 / 0.5), transparent 24%),
+    background: var(--start-hero-copy-scrim, none),
+      linear-gradient(180deg, rgb(2 16 12 / 0.5), transparent 24%),
       linear-gradient(0deg, rgb(2 16 12 / 0.38), transparent 70%),
       var(--dubai-shaded-light, transparent), var(--hero-veil-mobile);
   }

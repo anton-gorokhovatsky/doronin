@@ -218,7 +218,14 @@ function setupHeroMedia(reducedMotion, reachGoal = () => {}) {
 
     const regularPoster = heroVideo.getAttribute("poster");
     const regularSources = heroVideoSources.map(source => source.getAttribute("src"));
+    const mobilePoster = heroVideo.dataset.mobilePoster;
+    const mobilePosterQuery = mobilePoster && heroVideoSources[0]?.media
+      ? matchMedia(heroVideoSources[0].media) : null;
     let birthdayMode = null;
+    function syncHeroPoster() {
+      heroVideo.poster = birthdayMode ? heroVideo.dataset.birthdayPoster
+        : mobilePosterQuery?.matches ? mobilePoster : regularPoster;
+    }
     function syncBirthdayVideo() {
       const active = document.documentElement.classList.contains("has-birthday-greeting");
       if (active === birthdayMode) return;
@@ -226,7 +233,7 @@ function setupHeroMedia(reducedMotion, reachGoal = () => {}) {
       birthdayMode = active;
       if (!active && !initialized) return;
       document.querySelector(".hero").setAttribute("aria-labelledby", active ? "birthday-title" : "hero-title");
-      heroVideo.poster = active ? heroVideo.dataset.birthdayPoster : regularPoster;
+      syncHeroPoster();
       for (const [index, source] of heroVideoSources.entries()) {
         source.src = active ? source.dataset.birthdaySrc : regularSources[index];
       }
@@ -237,6 +244,10 @@ function setupHeroMedia(reducedMotion, reachGoal = () => {}) {
       if (initialized && !reducedMotion.matches && !userPausedVideo) playHeroVideo();
     }
     syncBirthdayVideo();
+    if (mobilePosterQuery) {
+      syncHeroPoster();
+      mobilePosterQuery.addEventListener("change", syncHeroPoster);
+    }
     new MutationObserver(syncBirthdayVideo).observe(document.documentElement, {
       attributes: true, attributeFilter: ["class"],
     });
