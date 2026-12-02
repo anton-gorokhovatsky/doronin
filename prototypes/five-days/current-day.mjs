@@ -47,7 +47,7 @@ export function renderCurrentDay({lang, media, story, plan, mediaRoot}) {
 // Shared by the rehearsal and the published stage, with each one's own content.
 export function renderCurrentDaySection({
   lang, day, date, dateLabel, status, mediaLabel, items, mediaRoot, summary = '',
-  storyTitle, storyBody, storyKicker, previousStory, source, storySource, published = false, archived = false,
+  storyTitle, storyLabel, storyBody, storyKicker, previousStory, source, storySource, published = false, archived = false,
   rideResults = '', rideDetails = '',
   storyBeforeResults = false, storyPortrait,
 }) {
@@ -66,8 +66,10 @@ export function renderCurrentDaySection({
   const storyTitleId = published ? `life-story-title${suffix}` : 'lab-story-title';
   const kicker = storyKicker ?? text.remembered;
   const portrait = storyPortrait ? `<img class="lab-story__portrait" src="${esc(storyPortrait)}" width="168" height="252" alt="" decoding="async" loading="lazy">` : '';
-  const story = storyTitle && storyBody
-    ? `<aside class="lab-story" id="life-story-${day}" aria-labelledby="${storyTitleId}">${kicker ? `<p class="lab-story__kicker">${esc(kicker)}</p>` : ''}${portrait}<h3 class="lab-story__title" id="${storyTitleId}"${published ? ' data-author-copy' : ''}>${storyTitle}</h3><div class="lab-story__body">${storyBody}${previousStory ? `<nav class="lab-footer" aria-label="${text.older}"><a href="${previousStory.href}" class="lab-previous"><span>${text.older}</span><strong>${icon('left')}${esc(previousStory.title)}</strong></a></nav>` : ''}</div></aside>` : '';
+  const heading = storyTitle ? `<h3 class="lab-story__title" id="${storyTitleId}"${published ? ' data-author-copy' : ''}>${storyTitle}</h3>` : '';
+  const storyName = heading ? `aria-labelledby="${storyTitleId}"` : `aria-label="${esc(storyLabel)}"`;
+  const story = storyBody && (heading || storyLabel)
+    ? `<aside class="lab-story" id="life-story-${day}" ${storyName}>${kicker ? `<p class="lab-story__kicker">${esc(kicker)}</p>` : ''}${portrait}${heading}<div class="lab-story__body">${storyBody}${previousStory ? `<nav class="lab-footer" aria-label="${text.older}"><a href="${previousStory.href}" class="lab-previous"><span>${text.older}</span><strong>${icon('left')}${esc(previousStory.title)}</strong></a></nav>` : ''}</div></aside>` : '';
   const companion = storyBeforeResults ? `<div class="lab-scene__side">${story}${rideResults}</div>` : story;
   const frames = items.map((item, index) => {
     const firstPreview = item.preview && !archived && index === 0;

@@ -2313,7 +2313,7 @@ function renderSecondDayEpisode(l, episode, archived = false) {
     mediaLabel: ru ? "Фотографии второго дня" : "Photos from day two",
     mediaRoot: `${l.assetBase}assets/${episode.heroAssets}/`, published: true, archived,
     storyKicker: "",
-    storyTitle: ru ? "Виктор после заезда" : "Victor after the ride",
+    storyLabel: ru ? "Запись Виктора после заезда" : "Victor’s recording after the ride",
     storyPortrait: `${l.assetBase}assets/${episode.heroAssets}/victor-7166.webp`,
     storyBody: renderRideVoice(l, secondDayVoice, episode.heroAssets),
     ...results, storyBeforeResults: true, source: episode.result?.source.url,

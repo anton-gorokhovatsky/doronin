@@ -38,22 +38,15 @@
   container: ride-voice / inline-size;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  align-items: start;
+  align-items: center;
   gap: var(--space-pair);
-}
-.lab-story:has(.ride-voice) > .lab-story__title {
-  grid-column: 2;
-  align-self: end;
-  margin: 0;
 }
 .lab-story__portrait {
   display: block;
   grid-column: 1;
-  grid-row: span 2;
-  align-self: center;
-  inline-size: clamp(3.75rem, calc(3.5rem + 1vw), 4.5rem);
+  inline-size: min(3.5rem, 20cqi);
   block-size: auto;
-  aspect-ratio: 4 / 5;
+  aspect-ratio: 1;
   object-fit: cover;
   object-position: center 28%;
 }
@@ -125,12 +118,9 @@
 }
 .ride-voice__time > :first-child { color: var(--text-editorial); }
 @container ride-voice (max-width: 19rem) {
-  .lab-story__portrait { grid-row: span 1; }
-  .lab-story:has(.ride-voice) > .lab-story__title { align-self: center; }
-  .ride-voice > :is(audio, .ride-voice__player) { grid-column: 1 / -1; }
   .ride-voice__player:not([hidden]) {
     grid-template-columns: auto minmax(0, 1fr);
-    grid-template-areas: "toggle seek" "toggle time";
+    grid-template-areas: "toggle seek" "time time";
     row-gap: 0;
   }
   .ride-voice__player > .diary-media__controls { grid-area: toggle; }
