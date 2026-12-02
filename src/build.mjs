@@ -6,7 +6,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { createDiaryContent } from "./content/diary/index.mjs";
-import secondDayStory from "./content/december/2026-12-02.mjs";
+import secondDayVoice from "./content/december/2026-12-02.mjs";
 import { validateProjectPlan } from "./project-plan-validation.mjs";
 import { validateProjectStatus, currentProjectStatus } from "./project-status-validation.mjs";
 import { dubaiClock, lightPalette } from "./assets/dubai-light.js";
@@ -1234,23 +1234,25 @@ function formatCalendarRange(segment, lang) {
   return `${formatCalendarDate(segment.startDate, lang)}–${formatCalendarDate(segment.endDate, lang)}`;
 }
 
-function renderCalendarSegments(plan, l, openingDay, firstRowShowsTotal) {
-  const firstRaceDay = openingDay && publishedRaceDays[0];
+function renderCalendarSegments(plan, l, raceDays, firstRowShowsTotal) {
   let cumulativeDistance = 0;
 
   return plan.segments
     .map((segment, index) => {
       cumulativeDistance += segment.totalDistanceKm;
-      const completed = index === 0 ? firstRaceDay?.result : null;
+      const base = segment.kind === "base";
+      const recordedDays = raceDays.filter(day => day.result && day.date >= segment.startDate && day.date <= segment.endDate);
+      const completed = !base && recordedDays.find(day => day.date === segment.endDate)?.result;
       const value = formatProjectNumber(completed?.distanceKm ?? (segment.kind === "base" ? segment.dailyDistanceKm : segment.totalDistanceKm), l.lang);
       const cumulative = formatProjectNumber(cumulativeDistance, l.lang);
       const label = segment.kind === "special" ? l.distance.specialLabel : l.distance.baseLabel;
       const continuous = segment.kind === "special" && segment.calendarDays > 1;
       const calendarDate = formatCalendarRange(segment, l.lang);
-      const daily = segment.kind === "base" ? ` ${l.distance.dailyLabel}` : "";
+      const daily = base ? ` ${l.distance.dailyLabel}` : "";
       const distance = `<p class="calendar-program__distance"${completed && firstRowShowsTotal ? ' id="distance-history"' : ""}>
-        <strong${segment.kind === "special" && !openingDay ? " data-optical-start" : ""}>${value}</strong><span><span class="calendar-program__unit-measure"> ${l.distance.totalUnit}</span>${daily}</span>${completed ? ` <span class="calendar-program__ridden">${l.distance.riddenLabel}</span>` : ""}
+        <strong${segment.kind === "special" && !raceDays.length ? " data-optical-start" : ""}>${value}</strong><span><span class="calendar-program__unit-measure"> ${l.distance.totalUnit}</span>${daily}</span>${completed ? ` <span class="calendar-program__ridden">${l.distance.riddenLabel}</span>` : ""}
       </p>`;
+      const dailyResults = base && recordedDays.length ? `<ul class="calendar-program__day-results">${recordedDays.map(day => `<li><time datetime="${day.date}">${formatCalendarDate(day.date, l.lang)}</time> · <strong>${formatProjectNumber(day.result.distanceKm, l.lang)} ${l.distance.totalUnit}</strong> ${l.distance.riddenLabel}</li>`).join("")}</ul>` : "";
 
       return `
         <article
@@ -1268,7 +1270,7 @@ function renderCalendarSegments(plan, l, openingDay, firstRowShowsTotal) {
             <p class="calendar-program__name${segment.kind === "base" || continuous ? " sr-only" : ""}">${label}</p>
             ${continuous ? `<p class="calendar-program__note">${l.distance.continuousLabel}</p>` : ""}
           </div>
-          ${distance}
+          <div class="calendar-program__reading">${distance}${dailyResults}</div>
           <p class="calendar-program__cumulative" data-plan-cumulative="${cumulativeDistance}"><span>${l.distance.plannedTotalAtDate(formatCalendarDate(segment.endDate, l.lang))}</span> <strong><span>${cumulative}</span><span class="calendar-program__total-unit">\u00a0${l.distance.totalUnit}</span></strong></p>
         </article>`;
     })
@@ -2121,9 +2123,82 @@ const firstStageRide = {
   elevationGainM: 500,
 };
 
+const secondDaySnapshot = projectHistory.entries.find(entry => entry.source.url === "https://www.strava.com/activities/21199937870");
+const secondDayRide = {
+  result: secondDaySnapshot && firstStageRide.result ? {
+    source: secondDaySnapshot.source,
+    distanceKm: Number((secondDaySnapshot.distanceKm - firstStageRide.result.distanceKm).toFixed(2)),
+  } : null,
+  movingTime: "9:17:40",
+  elapsedTime: "9:42:09",
+  averageSpeedKmh: 36.3,
+  maxSpeedKmh: 55.3,
+  elevationGainM: 471,
+};
+
 function renderRideSpeed(speedKmh, lang) {
   return `<span class="ride-speed">${formatProjectNumber(speedKmh, lang)} ${lang === "ru" ? "км/ч" : "km/h"}</span>`;
 }
+
+function renderRideVoice(l, voice, assetFolder) {
+  const ru = l.lang === "ru";
+  const paragraphs = voice.paragraphs.map(paragraph => paragraph.map(([start, end, russian, english]) => ({
+    start, end, text: escapeAttribute(ru ? russian : english),
+  })));
+  return `<div class="ride-voice" data-ride-voice>
+    <audio controls preload="none" aria-label="${ru ? "Запись Виктора" : "Victor’s recording"}">
+      <source src="${l.assetBase}assets/${assetFolder}/${voice.file}" type="audio/mp4">
+    </audio>
+    <div class="ride-voice__player" data-voice-player hidden>
+      <div class="diary-media__controls">
+        <button type="button" data-voice-toggle data-playing="false" aria-label="${ru ? "Воспроизвести запись" : "Play recording"}"
+          data-pause-label="${ru ? "Приостановить запись" : "Pause recording"}">${mediaIcons.toggle}</button>
+      </div>
+      <input class="ride-voice__seek" type="range" min="0" max="${voice.duration}" value="0" step="any" data-voice-seek
+        aria-label="${ru ? "Позиция в записи" : "Position in recording"}" data-time-of="${ru ? "из" : "of"}">
+      <span class="ride-voice__time" aria-hidden="true"><span data-voice-time></span><span> / </span><span data-voice-duration></span></span>
+    </div>
+    <p class="ride-voice__feedback" role="status" data-voice-feedback hidden
+      data-loading="${ru ? "Загружаем запись…" : "Loading recording…"}"
+      data-error="${ru ? "Запись не загрузилась. Попробуйте включить её ещё раз." : "The recording could not load. Press play to try again."}"></p>
+    <p class="ride-voice__captions" aria-hidden="true" data-author-copy hidden>${paragraphs.flat().map(({start, end, text}, index) =>
+      `<span data-cue-start="${start}" data-cue-end="${end}"${index === 0 ? " data-cue-active" : ""}>${text}</span>`).join("")}</p>
+    <details class="ride-voice__transcript">
+      ${renderDisclosureCommand(ru ? "Текст записи" : "Transcript")}
+      ${paragraphs.map(paragraph => `<p data-author-copy>${paragraph.map(cue => cue.text).join(" ")}</p>`).join("")}
+    </details>
+  </div>`;
+}
+
+function renderRideResults(l, day, ride, detailGroups, weather = "") {
+  const { result, movingTime, averageSpeedKmh } = ride;
+  if (!result) return "";
+  const ru = l.lang === "ru";
+  const titleId = day === "01" ? "stage-episode-result-title" : `stage-episode-result-title-${day}`;
+  const keyStats = [
+    [`${formatProjectNumber(result.distanceKm, l.lang)} ${l.distance.totalUnit}`, ru ? "Дистанция" : "Distance"],
+    [movingTime, ru ? "Время в движении" : "Moving time"],
+    [`${formatProjectNumber(averageSpeedKmh, l.lang)} ${ru ? "км/ч" : "km/h"}`, ru ? "Средняя скорость" : "Average speed"],
+  ];
+  return `<section class="stage-episode__references" aria-labelledby="${titleId}">
+    <header class="stage-episode__result-heading">
+      <h3 id="${titleId}">${ru ? "Итоги заезда" : "Ride results"}</h3>
+      <a class="text-link text-link--dark stage-episode__source" href="${escapeAttribute(result.source.url)}" target="_blank" rel="noopener noreferrer">${renderExternalLinkLabel(ru ? "Данные из Strava" : "Data from Strava")}</a>
+    </header>
+    <div class="stage-episode__figures">${renderMetrics(keyStats, "diary__fact")}</div>
+    ${weather ? `<p class="stage-episode__conditions">${weather}</p>` : ""}
+    <details class="stage-episode__details">
+      ${renderDisclosureCommand(ru ? "Подробные показатели" : "Detailed ride stats")}
+      <div class="stage-episode__detail-groups">
+        ${detailGroups.map(([title, stats]) => `<section>
+          ${title ? `<h4>${title}</h4>` : ""}
+          <dl>${stats.map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join("")}</dl>
+        </section>`).join("")}
+      </div>
+    </details>
+  </section>`;
+}
+
 const firstStagePhotos = [
   [5108, 1080, 1440, "Виктор едет на велосипеде на фоне дубайских высоток", "Victor rides his bike with Dubai’s high-rises behind him"],
   [7064, 960, 1440, "Виктор в белом шлеме стоит рядом с велосипедом", "Victor in a white helmet stands beside his bike"],
@@ -2145,6 +2220,7 @@ const publishedRaceDays = [{
   day: "02",
   date: projectPlan.segments.find(segment => segment.id === "base-02-06").startDate,
   title: { ru: locales.ru.distance.baseDayLabel, en: locales.en.distance.baseDayLabel },
+  result: secondDayRide.result,
   startLabel: { ru: "Второй день начался", en: "Day two is underway" },
   heroAssets: secondDayAssets,
   heroVersion: secondDayVideoVersion,
@@ -2171,15 +2247,20 @@ function renderPastDays(days, l) {
 
 function renderSecondDayEpisode(l, episode, archived = false) {
   const { date, day } = episode;
-  const story = secondDayStory[l.lang];
+  const ru = l.lang === "ru";
+  const details = renderRideResults(l, day, secondDayRide, [[null, [
+    [ru ? "Полное время" : "Elapsed time", secondDayRide.elapsedTime],
+    [ru ? "Набор высоты" : "Elevation gain", `${secondDayRide.elevationGainM} ${ru ? "м" : "m"}`],
+    [ru ? "Максимальная скорость" : "Max speed", renderRideSpeed(secondDayRide.maxSpeedKmh, l.lang)],
+  ]]]);
   return renderCurrentDaySection({
     lang: l.lang, day, date, dateLabel: formatCalendarDate(date, l.lang),
-    mediaLabel: l.lang === "ru" ? "Фотографии второго дня" : "Photos from day two",
+    mediaLabel: ru ? "Фотографии второго дня" : "Photos from day two",
     mediaRoot: `${l.assetBase}assets/${episode.heroAssets}/`, published: true, archived,
-    storyKicker: story.attribution,
-    storyTitle: escapeAttribute(story.title),
-    storyBody: story.paragraphs.map(paragraph => `<p data-author-copy>${escapeAttribute(paragraph)}</p>`).join(""),
-    storySource: secondDayStory.source,
+    storyKicker: "",
+    storyTitle: ru ? "Виктор после заезда" : "Victor after the ride",
+    storyBody: renderRideVoice(l, secondDayVoice, episode.heroAssets),
+    details, storyBeforeResults: true, source: episode.result?.source.url,
     items: [
       {
         kind: "image", file: "ride-7119.jpg", preview: "ride-7119-preview.webp", width: 2592, height: 1728,
@@ -2197,19 +2278,12 @@ function renderSecondDayEpisode(l, episode, archived = false) {
 
 function renderFirstStageEpisode(l, episode, archived = false) {
   const ru = l.lang === "ru";
-  const { result, movingTime, averageSpeedKmh, elevationGainM } = firstStageRide;
+  const { result, elevationGainM } = firstStageRide;
   const { storyTitle, storyBody } = savedFirstStage[l.lang];
   if (!storyTitle || !storyBody) throw new Error(`Missing first-stage story for ${l.lang}.`);
 
-  const number = value => formatProjectNumber(value, l.lang);
-  const kmh = ru ? "км/ч" : "km/h";
   const bpm = ru ? "уд/мин" : "bpm";
   const weather = ru ? "Переменная облачность · +22 °C" : "Partly cloudy · 22 °C";
-  const keyStats = result ? [
-    [`${number(result.distanceKm)} ${l.distance.totalUnit}`, ru ? "Дистанция" : "Distance"],
-    [movingTime, ru ? "Время в движении" : "Moving time"],
-    [`${number(averageSpeedKmh)} ${kmh}`, ru ? "Средняя скорость" : "Average speed"],
-  ] : [];
   const detailGroups = [
     [ru ? "Заезд" : "Ride", [
       [ru ? "Полное время" : "Elapsed time", "9:39:49"],
@@ -2233,24 +2307,8 @@ function renderFirstStageEpisode(l, episode, archived = false) {
       [ru ? "Велокомпьютер" : "Bike computer", "Garmin Edge 130"],
     ]],
   ];
-  const details = result ? `<section class="stage-episode__references" aria-labelledby="stage-episode-result-title">
-    <header class="stage-episode__result-heading">
-      <h3 id="stage-episode-result-title">${ru ? "Итоги заезда" : "Ride results"}</h3>
-      <a class="text-link text-link--dark stage-episode__source" href="${result.source.url}" target="_blank" rel="noopener noreferrer">${renderExternalLinkLabel(ru ? "Данные из Strava" : "Data from Strava")}</a>
-    </header>
-    <div class="stage-episode__figures">${renderMetrics(keyStats, "diary__fact")}</div>
-    <p class="stage-episode__conditions">${weather}</p>
-    <details class="stage-episode__details">
-      ${renderDisclosureCommand(ru ? "Подробные показатели" : "Detailed ride stats")}
-      <div class="stage-episode__detail-groups">
-        ${detailGroups.map(([title, stats]) => `<section>
-          <h4>${title}</h4>
-          <dl>${stats.map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join("")}</dl>
-        </section>`).join("")}
-      </div>
-    </details>
-  </section>` : "";
   const { date, day } = episode;
+  const details = renderRideResults(l, day, firstStageRide, detailGroups, weather);
   return renderCurrentDaySection({
     lang: l.lang, day, date, dateLabel: formatCalendarDate(date, l.lang),
     mediaLabel: ru ? "Кадры первого этапа" : "Photos from the first stage",
@@ -2503,7 +2561,7 @@ function renderPage(l) {
   </header>
 
   <main id="main">
-    <section class="hero${openingStage ? " start-hero" : ""}" id="top" aria-labelledby="hero-title"${openingStage && !currentRaceDay ? " data-day-plan-only" : ""}${openingDay?.heroScrim ? " data-hero-scrim" : ""}>
+    <section class="hero${openingStage ? " start-hero" : ""}" id="top" aria-labelledby="hero-title"${openingStage && !currentRaceDay ? " data-day-plan-only" : ""}${openingStage?.kind === "base" ? " data-base-day" : ""}${openingDay?.heroScrim ? " data-hero-scrim" : ""}>
       ${openingStage ? renderHeroMedia(l, { episode: openingDay }) : `${renderHeroMedia(l)}${renderBirthdayGreeting(l)}`}
 
       <div class="hero__main">
@@ -2635,7 +2693,7 @@ function renderPage(l) {
                 <span>${l.distance.calendarDistanceColumn}</span>
                 <span>${l.distance.plannedTotalLabel}, ${l.distance.totalUnit}</span>
               </div>
-              ${renderCalendarSegments(projectPlan, l, openingDay, firstRowShowsTotal)}
+              ${renderCalendarSegments(projectPlan, l, raceDays, firstRowShowsTotal)}
             </div>
           </div>
         </details>

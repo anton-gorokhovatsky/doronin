@@ -176,6 +176,16 @@
   color: var(--text-editorial-muted);
 }
 
+.calendar-program__day-results {
+  margin: 0.35em 0 0;
+  padding: 0;
+  color: var(--text-editorial-muted);
+  font: 450 var(--type-service)/1.45 var(--body);
+  list-style: none;
+}
+
+.calendar-program__day-results strong { color: var(--text-editorial); }
+
 .calendar-program__columns {
   padding-block-end: var(--space-pair);
   color: var(--text-editorial-muted);
@@ -424,7 +434,7 @@
   }
 
   :root:not(.text-enlarged) .distance--coverage .calendar-program__event { grid-area: event; }
-  :root:not(.text-enlarged) .distance--coverage .calendar-program__distance { grid-area: distance; }
+  :root:not(.text-enlarged) .distance--coverage .calendar-program__reading { grid-area: distance; }
   :root:not(.text-enlarged) .distance--coverage .calendar-program__cumulative {
     grid-area: cumulative;
     margin-block-start: 0;

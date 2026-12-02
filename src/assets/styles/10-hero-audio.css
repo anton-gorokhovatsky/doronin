@@ -62,7 +62,7 @@
 }
 .start-hero__opening { grid-column: 1 / span 6; min-width: 0; }
 @media (min-width: 961px) {
-  :root:not(.text-enlarged) .start-hero:is([data-day-plan-only], :has([data-stage-started])) .start-hero__opening { grid-column: 1 / span 8; }
+  :root:not(.text-enlarged) .start-hero:is([data-day-plan-only], [data-base-day]) .start-hero__opening { grid-column: 1 / span 8; }
 }
 .start-hero__meta {
   display: grid;

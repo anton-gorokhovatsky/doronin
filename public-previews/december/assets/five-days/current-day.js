@@ -334,3 +334,111 @@ for (const section of document.querySelectorAll('[data-current-day]')) {
   document.fonts?.ready.then(()=>arrange());
   arrange();
 }
+
+for (const voice of document.querySelectorAll('[data-ride-voice]')) {
+  const audio = voice.querySelector('audio');
+  const player = voice.querySelector('[data-voice-player]');
+  const toggle = player.querySelector('[data-voice-toggle]');
+  const seek = player.querySelector('[data-voice-seek]');
+  const elapsed = player.querySelector('[data-voice-time]');
+  const durationText = player.querySelector('[data-voice-duration]');
+  const feedback = voice.querySelector('[data-voice-feedback]');
+  const captions = voice.querySelector('.ride-voice__captions');
+  const playLabel = toggle.getAttribute('aria-label');
+  const initialDuration = Number(seek.max);
+  const cues = [...captions.querySelectorAll('[data-cue-start]')].map(element => ({
+    element, start: Number(element.dataset.cueStart), end: Number(element.dataset.cueEnd),
+  }));
+  let active = cues[0];
+  let loadFailed = false;
+
+  function formatTime(seconds) {
+    const whole = Math.floor(seconds);
+    return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`;
+  }
+
+  function syncPosition() {
+    const duration = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : initialDuration;
+    const time = audio.currentTime;
+    seek.max = duration;
+    seek.value = time;
+    seek.style.setProperty('--voice-position', `${Math.min(1, time / duration) * 100}%`);
+    elapsed.textContent = formatTime(time);
+    durationText.textContent = formatTime(duration);
+    seek.setAttribute('aria-valuetext', `${elapsed.textContent} ${seek.dataset.timeOf} ${durationText.textContent}`);
+
+    const atEnd = audio.ended && time >= duration - .1;
+    const next = atEnd ? cues.at(-1) : cues.find(cue => cue.start <= time && time < cue.end);
+    if (next === active) return;
+    active?.element.removeAttribute('data-cue-active');
+    next?.element.setAttribute('data-cue-active', '');
+    active = next;
+  }
+
+  function syncButton() {
+    const playing = !audio.paused && !audio.ended;
+    toggle.dataset.playing = String(playing);
+    toggle.setAttribute('aria-label', playing ? toggle.dataset.pauseLabel : playLabel);
+  }
+
+  function showFeedback(state) {
+    feedback.textContent = feedback.dataset[state] ?? '';
+    feedback.hidden = !state;
+  }
+
+  function showLoadFailure() {
+    loadFailed = true;
+    audio.pause();
+    syncButton();
+    captions.hidden = true;
+    showFeedback('error');
+  }
+
+  toggle.addEventListener('click', () => {
+    if (!audio.paused) {
+      audio.pause();
+    } else {
+      if (loadFailed) {
+        loadFailed = false;
+        audio.load();
+      }
+      showFeedback('loading');
+      audio.play().catch(error => {
+        if (error.name !== 'AbortError') showLoadFailure();
+      });
+    }
+    syncButton();
+  });
+  seek.addEventListener('input', () => {
+    audio.currentTime = seek.valueAsNumber;
+    if (!loadFailed) captions.hidden = false;
+    syncPosition();
+  });
+  for (const event of ['durationchange', 'timeupdate', 'seeking', 'seeked', 'ended']) {
+    audio.addEventListener(event, syncPosition);
+  }
+  audio.addEventListener('play', syncButton);
+  audio.addEventListener('pause', () => {
+    syncButton();
+    if (!loadFailed) showFeedback();
+  });
+  audio.addEventListener('ended', syncButton);
+  audio.addEventListener('playing', () => {
+    showFeedback();
+    captions.hidden = false;
+  });
+  audio.addEventListener('waiting', () => {
+    if (!audio.paused) showFeedback('loading');
+  });
+  audio.addEventListener('error', showLoadFailure, true);
+
+  const archive = voice.closest('details[data-linked-disclosure]');
+  archive?.addEventListener('toggle', () => {
+    if (!archive.open) audio.pause();
+  });
+
+  syncPosition();
+  player.hidden = false;
+  audio.hidden = true;
+  audio.controls = false;
+}
