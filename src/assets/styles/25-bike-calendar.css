@@ -302,14 +302,41 @@
   white-space: nowrap;
 }
 
+.calendar-program__row[aria-current="step"] {
+  --calendar-current-tint: 24%;
+  position: relative;
+  isolation: isolate;
+}
+
+:root.theme-dark .calendar-program__row[aria-current="step"] {
+  --calendar-current-tint: 10%;
+  --text-editorial-muted: var(--text-editorial-strong-muted);
+}
+
+.calendar-program__row[aria-current="step"]::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset-block: 0;
+  inset-inline: calc(-1 * var(--space-pair));
+  background: color-mix(in srgb, var(--acid) var(--calendar-current-tint), transparent);
+  pointer-events: none;
+}
+
+@media (forced-colors: active) {
+  .calendar-program__row[aria-current="step"]::before {
+    border-inline-start: 2px solid Highlight;
+  }
+}
+
 .calendar-program__row[aria-current="step"] .calendar-program__date {
   font-weight: 650;
 }
 
 .calendar-program__today {
-  color: var(--text-editorial-muted);
+  color: inherit;
   font-size: var(--type-service);
-  font-weight: 450;
+  font-weight: 650;
   line-height: 1.4;
 }
 
