@@ -2727,39 +2727,41 @@ function renderPage(l) {
         ${openingStage ? "" : `<ol class="calendar-poster" aria-label="${l.distance.specialSummary}">
           ${renderSpecialSequence(projectPlan, l)}
         </ol>`}
-        ${distanceTotal}
-        <details
-          class="bike-calendar__details calendar-program"
-          open
-          data-calendar-details
-          data-linked-disclosure
-          data-calendar-ready="${String(projectPlan.unconfirmedFacts.length === 0)}"
-          data-calendar-near-days="${shared.calendarNearStartDays}"
-        >
-          ${renderDisclosureCommand(openingStage ? l.distance.calendarActiveTitle : l.distance.calendarFarTitle, {
-            meta: openingStage ? undefined : l.distance.calendarFarMeta,
-            labelAttributes: ` data-calendar-phase-copy
-              data-far="${escapeAttribute(l.distance.calendarFarTitle)}"
-              data-near="${escapeAttribute(l.distance.calendarNearTitle)}"
-              data-active="${escapeAttribute(l.distance.calendarActiveTitle)}"
-              data-finished="${escapeAttribute(l.distance.calendarFinishedTitle)}"`,
-            metaAttributes: ` data-calendar-phase-copy
-              data-far="${escapeAttribute(l.distance.calendarFarMeta)}"
-              data-near="${escapeAttribute(l.distance.calendarNearMeta)}"
-              data-active="${escapeAttribute(l.distance.calendarActiveMeta)}"
-              data-finished="${escapeAttribute(l.distance.calendarFinishedMeta)}"`,
-          })}
-          <div class="calendar-program__body">
-            <div class="calendar-program__list">
-              <div class="calendar-program__columns" aria-hidden="true">
-                <span>${l.distance.calendarDateColumn}</span>
-                <span>${l.distance.calendarDistanceColumn}</span>
-                <span>${l.distance.plannedTotalLabel}, ${l.distance.totalUnit}</span>
+        <div class="bike-calendar__plan">
+          ${distanceTotal}
+          <details
+            class="bike-calendar__details calendar-program"
+            open
+            data-calendar-details
+            data-linked-disclosure
+            data-calendar-ready="${String(projectPlan.unconfirmedFacts.length === 0)}"
+            data-calendar-near-days="${shared.calendarNearStartDays}"
+          >
+            ${renderDisclosureCommand(openingStage ? l.distance.calendarActiveTitle : l.distance.calendarFarTitle, {
+              meta: openingStage ? undefined : l.distance.calendarFarMeta,
+              labelAttributes: ` data-calendar-phase-copy
+                data-far="${escapeAttribute(l.distance.calendarFarTitle)}"
+                data-near="${escapeAttribute(l.distance.calendarNearTitle)}"
+                data-active="${escapeAttribute(l.distance.calendarActiveTitle)}"
+                data-finished="${escapeAttribute(l.distance.calendarFinishedTitle)}"`,
+              metaAttributes: ` data-calendar-phase-copy
+                data-far="${escapeAttribute(l.distance.calendarFarMeta)}"
+                data-near="${escapeAttribute(l.distance.calendarNearMeta)}"
+                data-active="${escapeAttribute(l.distance.calendarActiveMeta)}"
+                data-finished="${escapeAttribute(l.distance.calendarFinishedMeta)}"`,
+            })}
+            <div class="calendar-program__body">
+              <div class="calendar-program__list">
+                <div class="calendar-program__columns" aria-hidden="true">
+                  <span>${l.distance.calendarDateColumn}</span>
+                  <span>${l.distance.calendarDistanceColumn}</span>
+                  <span>${l.distance.plannedTotalLabel}, ${l.distance.totalUnit}</span>
+                </div>
+                ${renderCalendarSegments(projectPlan, l, raceDays, firstRowShowsTotal)}
               </div>
-              ${renderCalendarSegments(projectPlan, l, raceDays, firstRowShowsTotal)}
             </div>
-          </div>
-        </details>
+          </details>
+        </div>
         ${pastDays.length ? renderPastDays(pastDays, l) : ""}
       </div>
       ${renderRideFilm(l, rideRecord, rideTiming, assetVersion, mediaIcons.toggle, icons.external,
@@ -3071,7 +3073,8 @@ function renderDistanceTotal(l) {
     day: "numeric", month: "long", timeZone: "Asia/Dubai",
   }).format(new Date(projectStatus.updatedAt));
   return `<p class="calendar-total" id="distance-history">
-    <span>${ru ? "Всего пройдено" : "Total ridden"}</span> <strong>${formatProjectNumber(projectStatus.distanceKm, l.lang)} ${l.distance.totalUnit}</strong>
+    <span>${ru ? "Всего пройдено" : "Total ridden"}</span>
+    <strong data-optical-start><span class="calendar-total__number">${formatProjectNumber(projectStatus.distanceKm, l.lang)}</span><span class="calendar-total__unit"> ${l.distance.totalUnit}</span></strong>
     <span class="calendar-total__date">${ru ? "на" : "as of"} <time datetime="${projectStatus.updatedAt}">${date}</time></span>
   </p>`;
 }

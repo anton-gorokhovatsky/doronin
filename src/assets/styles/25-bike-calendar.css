@@ -22,6 +22,12 @@
   min-width: 0;
 }
 
+.bike-calendar__plan {
+  display: grid;
+  row-gap: inherit;
+  min-width: 0;
+}
+
 .calendar-past-days > p {
   margin: 0 0 var(--space-pair);
   font-weight: 650;
@@ -126,13 +132,16 @@
 .calendar-total__date { color: var(--text-editorial-muted); }
 
 @media (min-width: 961px) {
-  :root:not(.text-enlarged) .distance--coverage .bike-calendar {
+  :root:not(.text-enlarged) .distance--coverage .bike-calendar__plan {
     grid-template-columns: var(--layout-columns);
     column-gap: var(--layout-column-gap);
     align-items: start;
   }
 
   :root:not(.text-enlarged) .distance--coverage .calendar-total {
+    position: sticky;
+    inset-block-start: var(--page-scroll-inset);
+    container-type: inline-size;
     display: grid;
     grid-column: var(--layout-chapter-meta);
     gap: 0.1em;
@@ -140,12 +149,18 @@
   }
 
   :root:not(.text-enlarged) .distance--coverage .calendar-total > strong {
-    font: 650 var(--type-copy-lead)/1.3 var(--body);
+    display: flex;
+    align-items: baseline;
+    font: 650 var(--type-service)/1 var(--body);
+    white-space: nowrap;
+  }
+
+  :root:not(.text-enlarged) .distance--coverage .calendar-total__number {
+    font: 700 min(var(--type-number-proof), 10cqi)/1.12 var(--display);
     font-variant-numeric: lining-nums tabular-nums;
   }
 
   :root:not(.text-enlarged) .distance--coverage .calendar-program { grid-column: var(--layout-chapter-copy); }
-  :root:not(.text-enlarged) .distance--coverage .calendar-past-days { grid-column: 1 / -1; }
 }
 
 #distance-history { scroll-margin-block-start: var(--space-stack); }
