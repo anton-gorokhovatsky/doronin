@@ -321,12 +321,21 @@
 }
 
 .calendar-program__today {
-  padding: 0.12em 0.45em;
+  padding-block: 0.06em 0.18em;
+  padding-inline: 0.45em;
   color: var(--ink-deep);
   background-color: var(--acid);
   font-size: var(--type-service);
   font-weight: 650;
   line-height: 1.2;
+}
+
+@supports (text-box: trim-start cap alphabetic) {
+  .calendar-program__today {
+    /* Trim the same font space at every width, then balance the visible glyphs. */
+    text-box: trim-start cap alphabetic;
+    padding-block: 0.18em 0.06em;
+  }
 }
 
 @media (forced-colors: active) {
