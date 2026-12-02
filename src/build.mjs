@@ -2119,8 +2119,26 @@ function renderStageHeroContent(l, stage, dateLabel, openingDay, storyAction) {
 const firstStageRide = {
   result: projectHistory.entries.find(entry => entry.source.url === "https://www.strava.com/activities/21187063000"),
   movingTime: "9:00:42",
+  elapsedTime: "9:39:49",
   averageSpeedKmh: 37.3,
+  maxSpeedKmh: 55.7,
   elevationGainM: 500,
+  averageHeartRateBpm: 148,
+  maxHeartRateBpm: 184,
+  estimatedAveragePowerW: 247,
+  workKj: 8007,
+  calories: 4956,
+  relativeEffort: 526,
+  weather: {
+    conditions: { ru: "Переменная облачность", en: "Partly cloudy" },
+    temperatureC: 22,
+    humidityPercent: 72,
+    feelsLikeC: 22,
+    windSpeedKmh: 9.4,
+    windDirection: { ru: "Восточный ветер", en: "East wind" },
+  },
+  bike: "Canyon",
+  bikeComputer: "Garmin Edge 130",
 };
 
 const secondDaySnapshot = projectHistory.entries.find(entry => entry.source.url === "https://www.strava.com/activities/21199937870");
@@ -2134,6 +2152,22 @@ const secondDayRide = {
   averageSpeedKmh: 36.3,
   maxSpeedKmh: 55.3,
   elevationGainM: 471,
+  averageHeartRateBpm: 132,
+  maxHeartRateBpm: 167,
+  estimatedAveragePowerW: 228,
+  workKj: 7642,
+  calories: 3988,
+  relativeEffort: 204,
+  weather: {
+    conditions: { ru: "Ясно", en: "Clear" },
+    temperatureC: 22,
+    humidityPercent: 71,
+    feelsLikeC: 20,
+    windSpeedKmh: 10.8,
+    windDirection: { ru: "Восточный ветер", en: "East wind" },
+  },
+  bike: "Canyon",
+  bikeComputer: "Garmin Edge 130",
 };
 
 function renderRideSpeed(speedKmh, lang) {
@@ -2166,32 +2200,59 @@ function renderRideVoice(l, voice, assetFolder) {
   </div>`;
 }
 
-function renderRideResults(l, day, ride, detailGroups, weather = "") {
-  const { result, movingTime, averageSpeedKmh } = ride;
+function renderRideResults(l, day, ride) {
+  const { result, movingTime, averageSpeedKmh, weather } = ride;
   if (!result) return "";
   const ru = l.lang === "ru";
+  const measure = (value, unit) => Number.isFinite(value) ? `${formatProjectNumber(value, l.lang)} ${unit}` : undefined;
+  const temperature = value => Number.isFinite(value) ? `${ru && value > 0 ? "+" : ""}${measure(value, "°C")}` : undefined;
+  const conditions = [weather?.conditions?.[l.lang], temperature(weather?.temperatureC)].filter(Boolean).join(" · ");
+  const bpm = ru ? "уд/мин" : "bpm";
   const titleId = day === "01" ? "stage-episode-result-title" : `stage-episode-result-title-${day}`;
   const keyStats = [
     [`${formatProjectNumber(result.distanceKm, l.lang)} ${l.distance.totalUnit}`, ru ? "Дистанция" : "Distance"],
     [movingTime, ru ? "Время в движении" : "Moving time"],
     [`${formatProjectNumber(averageSpeedKmh, l.lang)} ${ru ? "км/ч" : "km/h"}`, ru ? "Средняя скорость" : "Average speed"],
   ];
+  const detailGroups = [
+    [ru ? "Заезд" : "Ride", [
+      [ru ? "Полное время" : "Elapsed time", ride.elapsedTime],
+      [ru ? "Набор высоты" : "Elevation gain", measure(ride.elevationGainM, ru ? "м" : "m")],
+      [ru ? "Максимальная скорость" : "Max speed", ride.maxSpeedKmh == null ? undefined : renderRideSpeed(ride.maxSpeedKmh, l.lang)],
+    ]],
+    [ru ? "Нагрузка" : "Effort", [
+      [ru ? "Пульс, средний / пик" : "Heart rate, avg / peak", ride.averageHeartRateBpm == null || ride.maxHeartRateBpm == null ? undefined : `${ride.averageHeartRateBpm} / ${measure(ride.maxHeartRateBpm, bpm)}`],
+      [ru ? "Средняя мощность (оценка)" : "Estimated average power", measure(ride.estimatedAveragePowerW, ru ? "Вт" : "W")],
+      [ru ? "Механическая работа" : "Energy output", measure(ride.workKj, ru ? "кДж" : "kJ")],
+      [ru ? "Калории" : "Calories", measure(ride.calories, ru ? "ккал" : "kcal")],
+      [ru ? "Относительное усилие" : "Relative effort", ride.relativeEffort],
+    ]],
+    [ru ? "Погода" : "Weather", [
+      [ru ? "Влажность" : "Humidity", weather?.humidityPercent == null ? undefined : `${weather.humidityPercent}%`],
+      [weather?.windDirection?.[l.lang] ?? (ru ? "Ветер" : "Wind"), weather?.windSpeedKmh == null ? undefined : renderRideSpeed(weather.windSpeedKmh, l.lang)],
+      [ru ? "Ощущается как" : "Feels like", temperature(weather?.feelsLikeC)],
+    ]],
+    [ru ? "Снаряжение" : "Gear", [
+      [ru ? "Велосипед" : "Bike", ride.bike],
+      [ru ? "Велокомпьютер" : "Bike computer", ride.bikeComputer],
+    ]],
+  ].map(([title, stats]) => [title, stats.filter(([, value]) => value != null)]).filter(([, stats]) => stats.length);
   return `<section class="stage-episode__references" aria-labelledby="${titleId}">
     <header class="stage-episode__result-heading">
       <h3 id="${titleId}">${ru ? "Итоги заезда" : "Ride results"}</h3>
       <a class="text-link text-link--dark stage-episode__source" href="${escapeAttribute(result.source.url)}" target="_blank" rel="noopener noreferrer">${renderExternalLinkLabel(ru ? "Данные из Strava" : "Data from Strava")}</a>
     </header>
     <div class="stage-episode__figures">${renderMetrics(keyStats, "diary__fact")}</div>
-    ${weather ? `<p class="stage-episode__conditions">${weather}</p>` : ""}
-    <details class="stage-episode__details">
+    ${conditions ? `<p class="stage-episode__conditions">${conditions}</p>` : ""}
+    ${detailGroups.length ? `<details class="stage-episode__details">
       ${renderDisclosureCommand(ru ? "Подробные показатели" : "Detailed ride stats")}
       <div class="stage-episode__detail-groups">
         ${detailGroups.map(([title, stats]) => `<section>
-          ${title ? `<h4>${title}</h4>` : ""}
+          <h4>${title}</h4>
           <dl>${stats.map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join("")}</dl>
         </section>`).join("")}
       </div>
-    </details>
+    </details>` : ""}
   </section>`;
 }
 
@@ -2244,11 +2305,7 @@ function renderPastDays(days, l) {
 function renderSecondDayEpisode(l, episode, archived = false) {
   const { date, day } = episode;
   const ru = l.lang === "ru";
-  const details = renderRideResults(l, day, secondDayRide, [[null, [
-    [ru ? "Полное время" : "Elapsed time", secondDayRide.elapsedTime],
-    [ru ? "Набор высоты" : "Elevation gain", `${secondDayRide.elevationGainM} ${ru ? "м" : "m"}`],
-    [ru ? "Максимальная скорость" : "Max speed", renderRideSpeed(secondDayRide.maxSpeedKmh, l.lang)],
-  ]]]);
+  const details = renderRideResults(l, day, secondDayRide);
   return renderCurrentDaySection({
     lang: l.lang, day, date, dateLabel: formatCalendarDate(date, l.lang),
     mediaLabel: ru ? "Фотографии второго дня" : "Photos from day two",
@@ -2295,37 +2352,12 @@ function renderSecondDayEpisode(l, episode, archived = false) {
 
 function renderFirstStageEpisode(l, episode, archived = false) {
   const ru = l.lang === "ru";
-  const { result, elevationGainM } = firstStageRide;
+  const { result } = firstStageRide;
   const { storyTitle, storyBody } = savedFirstStage[l.lang];
   if (!storyTitle || !storyBody) throw new Error(`Missing first-stage story for ${l.lang}.`);
 
-  const bpm = ru ? "уд/мин" : "bpm";
-  const weather = ru ? "Переменная облачность · +22 °C" : "Partly cloudy · 22 °C";
-  const detailGroups = [
-    [ru ? "Заезд" : "Ride", [
-      [ru ? "Полное время" : "Elapsed time", "9:39:49"],
-      [ru ? "Набор высоты" : "Elevation gain", `${elevationGainM} ${ru ? "м" : "m"}`],
-      [ru ? "Максимальная скорость" : "Max speed", renderRideSpeed(55.7, l.lang)],
-    ]],
-    [ru ? "Нагрузка" : "Effort", [
-      [ru ? "Пульс, средний / пик" : "Heart rate, avg / peak", `148 / 184 ${bpm}`],
-      [ru ? "Средняя мощность (оценка)" : "Estimated average power", `247 ${ru ? "Вт" : "W"}`],
-      [ru ? "Механическая работа" : "Energy output", `8007 ${ru ? "кДж" : "kJ"}`],
-      [ru ? "Калории" : "Calories", `4956 ${ru ? "ккал" : "kcal"}`],
-      [ru ? "Относительное усилие" : "Relative effort", "526"],
-    ]],
-    [ru ? "Погода" : "Weather", [
-      [ru ? "Влажность" : "Humidity", "72%"],
-      [ru ? "Восточный ветер" : "East wind", renderRideSpeed(9.4, l.lang)],
-      [ru ? "Ощущается как" : "Feels like", ru ? "+22 °C" : "22 °C"],
-    ]],
-    [ru ? "Снаряжение" : "Gear", [
-      [ru ? "Велосипед" : "Bike", "Canyon"],
-      [ru ? "Велокомпьютер" : "Bike computer", "Garmin Edge 130"],
-    ]],
-  ];
   const { date, day } = episode;
-  const details = renderRideResults(l, day, firstStageRide, detailGroups, weather);
+  const details = renderRideResults(l, day, firstStageRide);
   return renderCurrentDaySection({
     lang: l.lang, day, date, dateLabel: formatCalendarDate(date, l.lang),
     mediaLabel: ru ? "Кадры первого этапа" : "Photos from the first stage",

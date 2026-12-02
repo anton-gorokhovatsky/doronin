@@ -313,30 +313,7 @@
 }
 
 .calendar-program__row[aria-current="step"] {
-  --calendar-current-tint: 24%;
-  position: relative;
-  isolation: isolate;
-}
-
-:root.theme-dark .calendar-program__row[aria-current="step"] {
-  --calendar-current-tint: 10%;
-  --text-editorial-muted: var(--text-editorial-strong-muted);
-}
-
-.calendar-program__row[aria-current="step"]::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset-block: 0;
-  inset-inline: calc(-1 * var(--space-pair));
-  background: color-mix(in srgb, var(--acid) var(--calendar-current-tint), transparent);
-  pointer-events: none;
-}
-
-@media (forced-colors: active) {
-  .calendar-program__row[aria-current="step"]::before {
-    border-inline-start: 2px solid Highlight;
-  }
+  border-block-start-color: color-mix(in srgb, var(--text-editorial) 50%, var(--disclosure-line));
 }
 
 .calendar-program__row[aria-current="step"] .calendar-program__date {
@@ -344,10 +321,20 @@
 }
 
 .calendar-program__today {
-  color: inherit;
+  padding: 0.12em 0.45em;
+  color: var(--ink-deep);
+  background-color: var(--acid);
   font-size: var(--type-service);
   font-weight: 650;
-  line-height: 1.4;
+  line-height: 1.2;
+}
+
+@media (forced-colors: active) {
+  .calendar-program__today {
+    forced-color-adjust: none;
+    color: HighlightText;
+    background-color: Highlight;
+  }
 }
 
 /* Shared headings carry units only while the values form visible columns.
