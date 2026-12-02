@@ -2142,9 +2142,9 @@ function renderRideSpeed(speedKmh, lang) {
 
 function renderRideVoice(l, voice, assetFolder) {
   const ru = l.lang === "ru";
-  const paragraphs = voice.paragraphs.map(paragraph => paragraph.map(([start, end, russian, english]) => ({
+  const cues = voice.paragraphs.flat().map(([start, end, russian, english]) => ({
     start, end, text: escapeAttribute(ru ? russian : english),
-  })));
+  }));
   return `<div class="ride-voice" data-ride-voice>
     <audio controls preload="none" aria-label="${ru ? "Запись Виктора" : "Victor’s recording"}">
       <source src="${l.assetBase}assets/${assetFolder}/${voice.file}" type="audio/mp4">
@@ -2161,12 +2161,8 @@ function renderRideVoice(l, voice, assetFolder) {
     <p class="ride-voice__feedback" role="status" data-voice-feedback hidden
       data-loading="${ru ? "Загружаем запись…" : "Loading recording…"}"
       data-error="${ru ? "Запись не загрузилась. Попробуйте включить её ещё раз." : "The recording could not load. Press play to try again."}"></p>
-    <p class="ride-voice__captions" aria-hidden="true" data-author-copy hidden>${paragraphs.flat().map(({start, end, text}, index) =>
+    <p class="ride-voice__captions" data-author-copy hidden>${cues.map(({start, end, text}, index) =>
       `<span data-cue-start="${start}" data-cue-end="${end}"${index === 0 ? " data-cue-active" : ""}>${text}</span>`).join("")}</p>
-    <details class="ride-voice__transcript">
-      ${renderDisclosureCommand(ru ? "Текст записи" : "Transcript")}
-      ${paragraphs.map(paragraph => `<p data-author-copy>${paragraph.map(cue => cue.text).join(" ")}</p>`).join("")}
-    </details>
   </div>`;
 }
 
@@ -2259,6 +2255,7 @@ function renderSecondDayEpisode(l, episode, archived = false) {
     mediaRoot: `${l.assetBase}assets/${episode.heroAssets}/`, published: true, archived,
     storyKicker: "",
     storyTitle: ru ? "Виктор после заезда" : "Victor after the ride",
+    storyPortrait: `${l.assetBase}assets/${episode.heroAssets}/victor-7166.webp`,
     storyBody: renderRideVoice(l, secondDayVoice, episode.heroAssets),
     details, storyBeforeResults: true, source: episode.result?.source.url,
     items: [
@@ -2281,6 +2278,16 @@ function renderSecondDayEpisode(l, episode, archived = false) {
         kind: "image", file: "ride-7152.webp", preview: "ride-7152-preview.webp", width: 1600, height: 2400,
         ru: "Виктор в аэропосадке едет мимо дубайских высоток",
         en: "Victor rides past Dubai’s high-rises in an aero position",
+      },
+      {
+        kind: "image", file: "ride-telegram-1334.webp", preview: "ride-telegram-1334-preview.webp", width: 600, height: 800,
+        ru: "Виктор едет следом за другим велосипедистом на фоне высоток",
+        en: "Victor follows another cyclist past the high-rises",
+      },
+      {
+        kind: "image", file: "ride-telegram-1333.webp", preview: "ride-telegram-1333-preview.webp", width: 600, height: 800,
+        ru: "Виктор на ходу, крупный план белой майки и руки на руле",
+        en: "Close-up of Victor’s white jersey and hand on the bars as he rides",
       },
     ],
   });
