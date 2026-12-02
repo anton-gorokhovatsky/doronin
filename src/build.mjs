@@ -282,7 +282,8 @@ const locales = {
       baseLabel: "Межэтапный блок",
       baseDayLabel: "Базовый день",
       plannedTotalLabel: "Всего по плану",
-      plannedTotalAtDate: date => `По плану к ${date}`,
+      plannedLabel: "По плану",
+      plannedEndLabel: "к",
       calendarDateColumn: "Дата",
       calendarDistanceColumn: "Дистанция, км",
       plannedMonthLabel: "По плану за декабрь",
@@ -715,7 +716,8 @@ const locales = {
       baseLabel: "Base block",
       baseDayLabel: "Base day",
       plannedTotalLabel: "Planned total",
-      plannedTotalAtDate: date => `Plan by ${date}`,
+      plannedLabel: "Plan",
+      plannedEndLabel: "by",
       calendarDateColumn: "Date",
       calendarDistanceColumn: "Distance, km",
       plannedMonthLabel: "Planned for December",
@@ -1243,16 +1245,23 @@ function renderCalendarSegments(plan, l, raceDays, firstRowShowsTotal) {
       const base = segment.kind === "base";
       const recordedDays = raceDays.filter(day => day.result && day.date >= segment.startDate && day.date <= segment.endDate);
       const completed = !base && recordedDays.find(day => day.date === segment.endDate)?.result;
-      const value = formatProjectNumber(completed?.distanceKm ?? (segment.kind === "base" ? segment.dailyDistanceKm : segment.totalDistanceKm), l.lang);
+      const hasDailyResults = base && recordedDays.length > 0;
+      const value = formatProjectNumber(completed?.distanceKm ?? (base ? segment.dailyDistanceKm : segment.totalDistanceKm), l.lang);
       const cumulative = formatProjectNumber(cumulativeDistance, l.lang);
       const label = segment.kind === "special" ? l.distance.specialLabel : l.distance.baseLabel;
       const continuous = segment.kind === "special" && segment.calendarDays > 1;
       const calendarDate = formatCalendarRange(segment, l.lang);
+      const endDate = formatCalendarDate(segment.endDate, l.lang);
       const daily = base ? ` ${l.distance.dailyLabel}` : "";
+      const unit = `<span class="calendar-program__unit-measure"> ${l.distance.totalUnit}</span>`;
+      const completion = completed ? ` <span class="calendar-program__ridden">${l.distance.riddenLabel}</span>` : "";
       const distance = `<p class="calendar-program__distance"${completed && firstRowShowsTotal ? ' id="distance-history"' : ""}>
-        <strong${segment.kind === "special" && !raceDays.length ? " data-optical-start" : ""}>${value}</strong><span><span class="calendar-program__unit-measure"> ${l.distance.totalUnit}</span>${daily}</span>${completed ? ` <span class="calendar-program__ridden">${l.distance.riddenLabel}</span>` : ""}
+        <strong${segment.kind === "special" && !raceDays.length ? " data-optical-start" : ""}>${value}</strong><span>${unit}${daily}</span>${completion}
       </p>`;
-      const dailyResults = base && recordedDays.length ? `<ul class="calendar-program__day-results">${recordedDays.map(day => `<li><time datetime="${day.date}">${formatCalendarDate(day.date, l.lang)}</time> · <strong>${formatProjectNumber(day.result.distanceKm, l.lang)} ${l.distance.totalUnit}</strong> ${l.distance.riddenLabel}</li>`).join("")}</ul>` : "";
+      const dailyResults = hasDailyResults ? `<ul class="calendar-program__day-results" role="list">${recordedDays.map(day => `
+        <li><span class="calendar-program__distance"><strong>${formatProjectNumber(day.result.distanceKm, l.lang)}</strong><span>${unit}</span></span>
+        <span class="calendar-program__ridden">${l.distance.riddenLabel} <time datetime="${day.date}">${formatCalendarDate(day.date, l.lang)}</time></span></li>`).join("")}</ul>` : "";
+      const dailyPlan = hasDailyResults ? `<p class="calendar-program__daily-plan">${l.distance.plannedLabel} ${value}${unit}${daily}</p>` : distance;
 
       return `
         <article
@@ -1270,8 +1279,11 @@ function renderCalendarSegments(plan, l, raceDays, firstRowShowsTotal) {
             <p class="calendar-program__name${segment.kind === "base" || continuous ? " sr-only" : ""}">${label}</p>
             ${continuous ? `<p class="calendar-program__note">${l.distance.continuousLabel}</p>` : ""}
           </div>
-          <div class="calendar-program__reading">${distance}${dailyResults}</div>
-          <p class="calendar-program__cumulative" data-plan-cumulative="${cumulativeDistance}"><span>${l.distance.plannedTotalAtDate(formatCalendarDate(segment.endDate, l.lang))}</span> <strong><span>${cumulative}</span><span class="calendar-program__total-unit">\u00a0${l.distance.totalUnit}</span></strong></p>
+          <div class="calendar-program__reading">${dailyResults}${dailyPlan}</div>
+          <p class="calendar-program__cumulative" data-plan-cumulative="${cumulativeDistance}">
+            <strong><span>${cumulative}</span><span class="calendar-program__total-unit">\u00a0${l.distance.totalUnit}</span></strong>
+            <span class="calendar-program__cumulative-caption${segment.calendarDays === 1 ? " calendar-program__cumulative-caption--single" : ""}"><span class="calendar-program__cumulative-label">${l.distance.plannedLabel}</span> ${l.distance.plannedEndLabel} <time datetime="${segment.endDate}">${endDate}</time></span>
+          </p>
         </article>`;
     })
     .join("");

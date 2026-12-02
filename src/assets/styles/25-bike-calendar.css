@@ -168,7 +168,7 @@
 
 .distance--coverage .calendar-program__row {
   align-items: first baseline;
-  padding-block: var(--space-stack);
+  padding-block: calc((var(--space-stack) + var(--space-pair)) / 2);
 }
 
 .calendar-program__distance > .calendar-program__ridden {
@@ -177,14 +177,32 @@
 }
 
 .calendar-program__day-results {
-  margin: 0.35em 0 0;
+  display: grid;
+  gap: 0.2em;
+  margin: 0;
   padding: 0;
-  color: var(--text-editorial-muted);
-  font: 450 var(--type-service)/1.45 var(--body);
   list-style: none;
 }
 
-.calendar-program__day-results strong { color: var(--text-editorial); }
+.calendar-program__day-results > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-pair);
+}
+
+.calendar-program__day-results .calendar-program__ridden {
+  color: var(--text-editorial-muted);
+  font: 500 var(--type-service)/1.4 var(--body);
+}
+
+.calendar-program__row--base .calendar-program__day-results .calendar-program__distance > strong { font-weight: 650; }
+
+.calendar-program__daily-plan {
+  margin: 0.25em 0 0;
+  color: var(--text-editorial-muted);
+  font: 450 var(--type-service)/1.45 var(--body);
+}
 
 .calendar-program__columns {
   padding-block-end: var(--space-pair);
@@ -241,7 +259,7 @@
 
 .calendar-program__distance {
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   align-items: baseline;
   gap: 0;
   margin: 0;
@@ -291,7 +309,7 @@
 
 .calendar-program__cumulative {
   display: grid;
-  gap: 0.4rem;
+  gap: 0.15em;
   margin: 0;
   color: var(--text-editorial-muted);
   font-variant-numeric: lining-nums tabular-nums;
@@ -349,7 +367,8 @@
 /* Shared headings carry units only while the values form visible columns.
    Every row retains its own units and plan label for accessible reading. */
 @media (min-width: 721px) {
-  :root:not(.text-enlarged) .calendar-program__cumulative > span,
+  :root:not(.text-enlarged) .calendar-program__cumulative-label,
+  :root:not(.text-enlarged) .calendar-program__cumulative-caption--single,
   :root:not(.text-enlarged) .calendar-program__unit-measure,
   :root:not(.text-enlarged) .calendar-program__total-unit {
     position: absolute;
@@ -358,6 +377,26 @@
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
+  }
+
+  :root:not(.text-enlarged) .distance--coverage :is(.calendar-program__columns > :last-child, .calendar-program__cumulative) {
+    text-align: end;
+    justify-items: end;
+  }
+
+  @supports (grid-template-columns: subgrid) {
+    :root:not(.text-enlarged) .distance--coverage .calendar-program__list {
+      inline-size: fit-content;
+      max-inline-size: 100%;
+      grid-template-columns: fit-content(16rem) fit-content(20rem) max-content;
+      column-gap: var(--space-group);
+    }
+
+    :root:not(.text-enlarged) .distance--coverage .calendar-program__list > :is(.calendar-program__columns, .calendar-program__row) {
+      grid-column: 1 / -1;
+      grid-template-columns: subgrid;
+      column-gap: inherit;
+    }
   }
 
   @supports (text-box: trim-start cap alphabetic) {
@@ -403,20 +442,11 @@
   }
 
   .calendar-program__cumulative {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0.3em;
     margin-top: 0.25rem;
-  }
-
-  .calendar-program__cumulative > strong {
-    font-size: var(--type-service);
-  }
-
-  .calendar-program__cumulative {
     grid-column: 1 / -1;
   }
+
+  .calendar-program__cumulative > strong { font-size: var(--type-service); }
 
   .calendar-program__row--special .calendar-program__distance > strong {
     font-size: clamp(1.7rem, calc(1rem + 2.7vw), 2.5rem);
@@ -437,7 +467,6 @@
   }
 
   .distance--coverage .calendar-program__distance {
-    flex-wrap: wrap;
     margin-block-start: 0;
   }
 }

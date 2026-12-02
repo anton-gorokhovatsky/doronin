@@ -133,14 +133,14 @@
   font-size: var(--type-service);
   margin-block: var(--space-pair) 0;
 }
-.lab-story__body .ride-voice__captions:not([hidden]) {
-  display: grid;
+.lab-story__body .ride-voice__captions {
   grid-column: 1 / -1;
   align-items: start;
   margin-block: var(--space-pair) 0;
 }
+.ride-voice__captions:not([hidden]) { display: grid; }
 .ride-voice__captions > span { grid-area: 1 / 1; visibility: hidden; }
-.ride-voice__captions > span[data-cue-active] { visibility: visible; }
+.ride-voice__captions:not([hidden]) > span[data-cue-active] { visibility: visible; }
 /* Reading links share one arrow scale, including the expanded calendar past.
    The visible SVG path occupies only part of its viewBox. */
 [data-five-days] .december-calendar :is(.stage-link,.calendar-past__story) { --reading-arrow-size:1.05em; }
@@ -224,14 +224,17 @@
 .lab-scene__side {
   display: grid;
   gap: var(--space-stack);
-  align-content: space-between;
-  align-self: stretch;
   min-inline-size: 0;
 }
 .lab-scene__side > .stage-episode__references { margin-block-start: 0; }
 .lab-episode[data-lab-variant="queue"] .lab-scene:has(> .stage-episode__details) { row-gap: var(--space-pair); }
 .lab-scene > .stage-episode__details { grid-column: 1 / -1; }
 @container queue (width > 66rem) {
+  .lab-scene__side { align-self: end; }
+  /* Let feedback and captions use the same space so playback keeps the controls in place. */
+  .lab-scene__side :is(.ride-voice__captions, .ride-voice__feedback) { grid-row: 2; }
+  .lab-scene__side .ride-voice__captions[hidden] { display: grid; visibility: hidden; }
+  .lab-scene__side .ride-voice__feedback:not([hidden]) ~ .ride-voice__captions > span[data-cue-active] { visibility: hidden; }
   .lab-scene > .stage-episode__details > summary {
     margin-inline-start: calc(var(--lab-media-column) + var(--space-group));
   }
