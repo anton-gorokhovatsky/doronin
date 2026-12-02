@@ -65,9 +65,9 @@ export function renderCurrentDaySection({
   const dayTitleId = `lab-day-title${suffix}`;
   const storyTitleId = published ? `life-story-title${suffix}` : 'lab-story-title';
   const kicker = storyKicker ?? text.remembered;
-  const portrait = storyPortrait ? `<img class="lab-story__portrait" src="${esc(storyPortrait)}" width="48" height="48" alt="" decoding="async" loading="lazy">` : '';
+  const portrait = storyPortrait ? `<img class="lab-story__portrait" src="${esc(storyPortrait)}" width="168" height="252" alt="" decoding="async" loading="lazy">` : '';
   const story = storyTitle && storyBody
-    ? `<aside class="lab-story" id="life-story-${day}" aria-labelledby="${storyTitleId}">${kicker ? `<p class="lab-story__kicker">${esc(kicker)}</p>` : ''}<h3 class="lab-story__title" id="${storyTitleId}"${published ? ' data-author-copy' : ''}>${portrait}${storyTitle}</h3><div class="lab-story__body">${storyBody}${previousStory ? `<nav class="lab-footer" aria-label="${text.older}"><a href="${previousStory.href}" class="lab-previous"><span>${text.older}</span><strong>${icon('left')}${esc(previousStory.title)}</strong></a></nav>` : ''}</div></aside>` : '';
+    ? `<aside class="lab-story" id="life-story-${day}" aria-labelledby="${storyTitleId}">${kicker ? `<p class="lab-story__kicker">${esc(kicker)}</p>` : ''}${portrait}<h3 class="lab-story__title" id="${storyTitleId}"${published ? ' data-author-copy' : ''}>${storyTitle}</h3><div class="lab-story__body">${storyBody}${previousStory ? `<nav class="lab-footer" aria-label="${text.older}"><a href="${previousStory.href}" class="lab-previous"><span>${text.older}</span><strong>${icon('left')}${esc(previousStory.title)}</strong></a></nav>` : ''}</div></aside>` : '';
   const companion = storyBeforeResults ? `<div class="lab-scene__side">${story}${rideResults}</div>` : story;
   const frames = items.map((item, index) => {
     const firstPreview = item.preview && !archived && index === 0;

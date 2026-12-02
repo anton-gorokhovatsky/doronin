@@ -9,7 +9,7 @@ export default {
       [6.30, 8.90, "Очень тяжело было сегодня.", "Today was really tough."],
     ],
     [
-      [10.68, 13.64, "Первые часа в пять просто хотелось спать.", "All I wanted for the first five hours or so was to sleep."],
+      [10.68, 13.64, "Первые часов пять просто хотелось спать.", "All I wanted for the first five hours or so was to sleep."],
       [16.14, 18.70, "Мало с кем сегодня смог покататься.", "I barely got to ride with anyone today."],
       [20.10, 24.04, "Наверное, 50% времени в одну каску.", "I was on my own for probably half the ride."],
       [25.15, 29.65, "И потом последние, наверное…", "And then the last, I guess…"],
