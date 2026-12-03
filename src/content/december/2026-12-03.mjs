@@ -13,6 +13,10 @@ const photos = [
 ];
 
 export default {
+  date: "2026-12-03",
+  mediaLabel: { ru: "Фотографии третьего дня", en: "Photos from day three" },
+  startLabel: { ru: "Виктор на трассе", en: "Victor is on the course" },
+  cover: { image: "hero.webp", mobileImage: "hero-mobile.webp", scrim: true },
   story,
   photos: photos.map(([id, width, height, ru, en]) => ({
     kind: "image", file: `ride-${id}.webp`, preview: `ride-${id}-preview.webp`, width, height, ru, en,

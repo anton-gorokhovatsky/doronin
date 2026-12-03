@@ -6,8 +6,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { createDiaryContent } from "./content/diary/index.mjs";
-import secondDayVoice from "./content/december/2026-12-02.mjs";
-import thirdDayContent from "./content/december/2026-12-03.mjs";
+import { publishedEditions } from "./content/december/index.mjs";
 import { validateProjectPlan } from "./project-plan-validation.mjs";
 import { validateProjectStatus, currentProjectStatus } from "./project-status-validation.mjs";
 import { dubaiClock, lightPalette } from "./assets/dubai-light.js";
@@ -116,9 +115,6 @@ const heroVideoVersion = createHash("sha256")
   .update(await readFile(resolve(assetSource, "hero-loop-mobile.mp4")))
   .digest("hex")
   .slice(0, 10);
-const firstStageAssets = "december-day-01";
-const secondDayAssets = "december-day-02";
-const thirdDayAssets = "december-day-03";
 async function raceHeroVersion(directory, mobilePoster) {
   const files = ["hero.mp4", "hero-mobile.mp4", "hero-poster.jpg"];
   if (mobilePoster) files.push(mobilePoster);
@@ -128,11 +124,6 @@ async function raceHeroVersion(directory, mobilePoster) {
   }
   return hash.digest("hex").slice(0, 10);
 }
-const secondDayMobilePoster = "hero-mobile-poster.jpg";
-const [firstStageVideoVersion, secondDayVideoVersion] = await Promise.all([
-  raceHeroVersion(firstStageAssets),
-  raceHeroVersion(secondDayAssets, secondDayMobilePoster),
-]);
 const birthdayVideoVersion = createHash("sha256")
   .update(await readFile(resolve(assetSource, "birthday-2026-film.mp4")))
   .update(await readFile(resolve(assetSource, "birthday-2026-film-mobile.mp4")))
@@ -2130,60 +2121,6 @@ function renderStageHeroContent(l, stage, dateLabel, openingDay, storyAction) {
     .replace("stage-link__tail", "text-link__tail");
 }
 
-const firstStageRide = {
-  result: projectHistory.entries.find(entry => entry.source.url === "https://www.strava.com/activities/21187063000"),
-  movingTime: "9:00:42",
-  elapsedTime: "9:39:49",
-  averageSpeedKmh: 37.3,
-  maxSpeedKmh: 55.7,
-  elevationGainM: 500,
-  averageHeartRateBpm: 148,
-  maxHeartRateBpm: 184,
-  estimatedAveragePowerW: 247,
-  workKj: 8007,
-  calories: 4956,
-  relativeEffort: 526,
-  weather: {
-    conditions: { ru: "Переменная облачность", en: "Partly cloudy" },
-    temperatureC: 22,
-    humidityPercent: 72,
-    feelsLikeC: 22,
-    windSpeedKmh: 9.4,
-    windDirection: { ru: "Восточный ветер", en: "East wind" },
-  },
-  bike: "Canyon",
-  bikeComputer: "Garmin Edge 130",
-};
-
-const secondDaySnapshot = projectHistory.entries.find(entry => entry.source.url === "https://www.strava.com/activities/21199937870");
-const secondDayRide = {
-  result: secondDaySnapshot && firstStageRide.result ? {
-    source: secondDaySnapshot.source,
-    distanceKm: Number((secondDaySnapshot.distanceKm - firstStageRide.result.distanceKm).toFixed(2)),
-  } : null,
-  movingTime: "9:17:40",
-  elapsedTime: "9:42:09",
-  averageSpeedKmh: 36.3,
-  maxSpeedKmh: 55.3,
-  elevationGainM: 471,
-  averageHeartRateBpm: 132,
-  maxHeartRateBpm: 167,
-  estimatedAveragePowerW: 228,
-  workKj: 7642,
-  calories: 3988,
-  relativeEffort: 204,
-  weather: {
-    conditions: { ru: "Ясно", en: "Clear" },
-    temperatureC: 22,
-    humidityPercent: 71,
-    feelsLikeC: 20,
-    windSpeedKmh: 10.8,
-    windDirection: { ru: "Восточный ветер", en: "East wind" },
-  },
-  bike: "Canyon",
-  bikeComputer: "Garmin Edge 130",
-};
-
 function renderRideSpeed(speedKmh, lang) {
   return `<span class="ride-speed">${formatProjectNumber(speedKmh, lang)} ${lang === "ru" ? "км/ч" : "km/h"}</span>`;
 }
@@ -2215,10 +2152,12 @@ function renderRideVoice(l, voice, assetFolder, portrait) {
   </div>`;
 }
 
-function renderRideResults(l, day, ride) {
-  const { result, movingTime, averageSpeedKmh, weather } = ride;
+function renderRideResults(l, day, result, ride) {
   if (!result) return "";
+  const { movingTime, averageSpeedKmh, weather } = ride;
   const ru = l.lang === "ru";
+  const isStrava = /(^|\.)strava\.com$/u.test(new URL(result.source.url).hostname);
+  const sourceLabel = isStrava ? (ru ? "Данные из Strava" : "Data from Strava") : result.source.label[l.lang];
   const measure = (value, unit) => Number.isFinite(value) ? `${formatProjectNumber(value, l.lang)} ${unit}` : undefined;
   const temperature = value => Number.isFinite(value) ? `${ru && value > 0 ? "+" : ""}${measure(value, "°C")}` : undefined;
   const conditions = [weather?.conditions?.[l.lang], temperature(weather?.temperatureC)].filter(Boolean).join(" · ");
@@ -2227,8 +2166,8 @@ function renderRideResults(l, day, ride) {
   const keyStats = [
     [`${formatProjectNumber(result.distanceKm, l.lang)} ${l.distance.totalUnit}`, ru ? "Дистанция" : "Distance"],
     [movingTime, ru ? "Время в движении" : "Moving time"],
-    [`${formatProjectNumber(averageSpeedKmh, l.lang)} ${ru ? "км/ч" : "km/h"}`, ru ? "Средняя скорость" : "Average speed"],
-  ];
+    [measure(averageSpeedKmh, ru ? "км/ч" : "km/h"), ru ? "Средняя скорость" : "Average speed"],
+  ].filter(([value]) => value);
   const detailGroups = [
     [ru ? "Заезд" : "Ride", [
       [ru ? "Полное время" : "Elapsed time", ride.elapsedTime],
@@ -2264,7 +2203,7 @@ function renderRideResults(l, day, ride) {
   return `<section class="stage-episode__references" aria-labelledby="${titleId}">
     <header class="stage-episode__result-heading">
       <h3 id="${titleId}">${ru ? "Итоги заезда" : "Ride results"}</h3>
-      <a class="text-link text-link--dark stage-episode__source" href="${escapeAttribute(result.source.url)}" target="_blank" rel="noopener noreferrer">${renderExternalLinkLabel(ru ? "Данные из Strava" : "Data from Strava")}</a>
+      <a class="text-link text-link--dark stage-episode__source" href="${escapeAttribute(result.source.url)}" target="_blank" rel="noopener noreferrer">${renderExternalLinkLabel(escapeAttribute(sourceLabel))}</a>
     </header>
     <div class="stage-episode__figures">${renderMetrics(keyStats, "diary__fact")}</div>
     ${conditions ? `<p class="stage-episode__conditions">${conditions}</p>` : ""}
@@ -2272,44 +2211,54 @@ function renderRideResults(l, day, ride) {
   </section>`;
 }
 
-const firstStagePhotos = [
-  [5108, 1080, 1440, "Виктор едет на велосипеде на фоне дубайских высоток", "Victor rides his bike with Dubai’s high-rises behind him"],
-  [7064, 960, 1440, "Виктор в белом шлеме стоит рядом с велосипедом", "Victor in a white helmet stands beside his bike"],
-  [7060, 960, 1440, "Виктор в белой майке 11 111 на фоне высоток", "Victor in a white 11 111 jersey with high-rises behind him"],
-  [7057, 960, 1440, "Виктор держит спортивное питание", "Victor holding ride nutrition"],
-  [7047, 1440, 960, "Группа велосипедистов едет вдоль дубайских высоток", "A group of cyclists rides past high-rises in Dubai"],
-];
+function confirmedRideResult(edition) {
+  const ride = edition.ride;
+  if (!ride) return null;
+  const snapshot = projectHistory.entries.find(entry => entry.updatedAt === ride.snapshotAt);
+  if (!snapshot) return null;
+  if (!ride.previousSnapshotAt && edition.date === projectPlan.period.startDate) return snapshot;
 
-const publishedRaceDays = [{
-  day: "01",
-  date: projectPlan.period.startDate,
-  title: { ru: "Первый этап", en: "First stage" },
-  result: firstStageRide.result,
-  heroAssets: firstStageAssets,
-  heroVersion: firstStageVideoVersion,
-  heroCopy: savedFirstStage,
-  render: renderFirstStageEpisode,
-}, {
-  day: "02",
-  date: projectPlan.segments.find(segment => segment.id === "base-02-06").startDate,
-  title: { ru: locales.ru.distance.baseDayLabel, en: locales.en.distance.baseDayLabel },
-  result: secondDayRide.result,
-  startLabel: { ru: "Второй день начался", en: "Day two is underway" },
-  heroAssets: secondDayAssets,
-  heroVersion: secondDayVideoVersion,
-  heroScrim: true,
-  mobilePoster: secondDayMobilePoster,
-  render: renderSecondDayEpisode,
-}, {
-  day: "03",
-  date: "2026-12-03",
-  title: { ru: locales.ru.distance.baseDayLabel, en: locales.en.distance.baseDayLabel },
-  startLabel: { ru: "Виктор на трассе", en: "Victor is on the course" },
-  heroAssets: thirdDayAssets,
-  heroImage: { file: `${thirdDayAssets}/hero.webp`, mobileFile: `${thirdDayAssets}/hero-mobile.webp` },
-  heroScrim: true,
-  render: renderThirdDayEpisode,
-}];
+  // Only subtract a confirmed total from before this ride. A later update
+  // in the cumulative log can also describe progress during this ride.
+  const previous = projectHistory.entries.find(entry => entry.updatedAt === ride.previousSnapshotAt);
+  if (!previous) return null;
+  if (Date.parse(previous.updatedAt) >= Date.parse(snapshot.updatedAt)) {
+    throw new Error(`${edition.date}: expected an earlier confirmed snapshot for the ride distance.`);
+  }
+  return {
+    source: snapshot.source,
+    distanceKm: Number((snapshot.distanceKm - previous.distanceKm).toFixed(2)),
+  };
+}
+
+const publishedRaceDays = await Promise.all(publishedEditions.map(async (edition, index) => {
+  const { date, cover = {} } = edition;
+  const stage = projectPlan.segments.find(segment => segment.startDate <= date && date <= segment.endDate);
+  if (!stage || !/^\d{4}-\d{2}-\d{2}$/u.test(date) || (index > 0 && date <= publishedEditions[index - 1].date)) {
+    throw new Error(`${date}: edition dates must be unique, in the project plan and in chronological order.`);
+  }
+
+  const day = date.slice(-2);
+  const heroAssets = `december-day-${day}`;
+  const titleKey = stage.kind === "base" ? "baseDayLabel" : "specialLabel";
+  const heroImage = cover.image ? {
+    file: `${heroAssets}/${cover.image}`,
+    mobileFile: `${heroAssets}/${cover.mobileImage ?? cover.image}`,
+  } : undefined;
+  return {
+    ...edition,
+    day,
+    stage,
+    title: edition.title ?? { ru: locales.ru.distance[titleKey], en: locales.en.distance[titleKey] },
+    result: confirmedRideResult(edition),
+    heroAssets,
+    heroImage,
+    heroVersion: heroImage ? undefined : await raceHeroVersion(heroAssets, cover.mobilePoster),
+    heroScrim: cover.scrim,
+    mobilePoster: cover.mobilePoster,
+    heroCopy: edition.savedFirstStage ? savedFirstStage : undefined,
+  };
+}));
 
 function raceDayId(episode) {
   return `race-day-${episode.day}`;
@@ -2321,89 +2270,31 @@ function renderPastDays(days, l) {
     <ol>
       ${[...days].reverse().map(episode => {
         const label = `<time datetime="${episode.date}">${formatCalendarDate(episode.date, l.lang)}</time> · ${episode.title[l.lang]}`;
-        return `<li><details data-linked-disclosure>${renderDisclosureCommand(label)}${episode.render(l, episode, true)}</details></li>`;
+        return `<li><details data-linked-disclosure>${renderDisclosureCommand(label)}${renderRaceDay(l, episode, true)}</details></li>`;
       }).join("")}
     </ol>
   </div>`;
 }
 
-function renderThirdDayEpisode(l, episode, archived = false) {
-  const { date, day } = episode;
-  const { story, photos } = thirdDayContent;
-  const { title, paragraphs } = story[l.lang];
-  return renderCurrentDaySection({
-    lang: l.lang, day, date, dateLabel: formatCalendarDate(date, l.lang),
-    mediaLabel: l.lang === "ru" ? "Фотографии третьего дня" : "Photos from day three",
-    mediaRoot: `${l.assetBase}assets/${episode.heroAssets}/`, items: photos,
-    published: true, archived, photoRow: true,
-    storyTitle: escapeAttribute(title),
-    storyBody: paragraphs.map(p => `<p data-author-copy>${escapeAttribute(p)}</p>`).join(""),
-    storySource: story.source,
-  });
-}
+function renderRaceDay(l, episode, archived = false) {
+  const { date, day, story, voice, ride, result } = episode;
+  const dateLabel = formatCalendarDate(date, l.lang);
+  const saved = episode.heroCopy?.[l.lang];
+  const written = story?.[l.lang];
+  if (saved && (!saved.storyTitle || !saved.storyBody)) throw new Error(`Missing first-stage story for ${l.lang}.`);
 
-function renderSecondDayEpisode(l, episode, archived = false) {
-  const { date, day } = episode;
-  const ru = l.lang === "ru";
   return renderCurrentDaySection({
-    lang: l.lang, day, date, dateLabel: formatCalendarDate(date, l.lang),
-    mediaLabel: ru ? "Фотографии второго дня" : "Photos from day two",
-    mediaRoot: `${l.assetBase}assets/${episode.heroAssets}/`, published: true, archived,
-    storyLabel: ru ? "Запись Виктора после заезда" : "Victor’s recording after the ride",
-    storyBody: renderRideVoice(l, secondDayVoice, episode.heroAssets, "victor-7166.webp"),
-    rideResults: renderRideResults(l, day, secondDayRide), photoRow: true, source: episode.result?.source.url,
-    items: [
-      {
-        kind: "image", file: "ride-7119.jpg", preview: "ride-7119-preview.webp", width: 2592, height: 1728,
-        ru: "Виктор в белом шлеме едет по тёмной трассе",
-        en: "Victor rides in a white helmet on a dark stretch of the course",
-      },
-      {
-        kind: "image", file: "ride-7111.jpg", preview: "ride-7111-preview.webp", width: 1260, height: 2240,
-        ru: "Трое велосипедистов едут мимо цветов и высоток в Дубае",
-        en: "Three cyclists ride past flowers and high-rises in Dubai",
-      },
-      {
-        kind: "image", file: "ride-7164.webp", preview: "ride-7164-preview.webp", width: 2400, height: 1600,
-        ru: "Виктор на велосипеде в профиль на фоне цветущих кустов",
-        en: "Victor on his bike in profile beside flowering shrubs",
-      },
-      {
-        kind: "image", file: "ride-7152.webp", preview: "ride-7152-preview.webp", width: 1600, height: 2400,
-        ru: "Виктор в аэропосадке едет мимо дубайских высоток",
-        en: "Victor rides past Dubai’s high-rises in an aero position",
-      },
-      {
-        kind: "image", file: "ride-telegram-1334.webp", preview: "ride-telegram-1334-preview.webp", width: 600, height: 800,
-        ru: "Виктор едет следом за другим велосипедистом на фоне высоток",
-        en: "Victor follows another cyclist past the high-rises",
-      },
-      {
-        kind: "image", file: "ride-telegram-1333.webp", preview: "ride-telegram-1333-preview.webp", width: 600, height: 800,
-        ru: "Виктор на ходу, крупный план белой майки и руки на руле",
-        en: "Close-up of Victor’s white jersey and hand on the bars as he rides",
-      },
-    ],
-  });
-}
-
-function renderFirstStageEpisode(l, episode, archived = false) {
-  const ru = l.lang === "ru";
-  const { result } = firstStageRide;
-  const { storyTitle, storyBody } = savedFirstStage[l.lang];
-  if (!storyTitle || !storyBody) throw new Error(`Missing first-stage story for ${l.lang}.`);
-
-  const { date, day } = episode;
-  return renderCurrentDaySection({
-    lang: l.lang, day, date, dateLabel: formatCalendarDate(date, l.lang),
-    mediaLabel: ru ? "Кадры первого этапа" : "Photos from the first stage",
-    items: firstStagePhotos.map(([id, width, height, altRu, altEn]) => ({
-      kind: "image", file: `ride-${id}.jpg`, width, height, ru: altRu, en: altEn,
-      preview: `ride-${id}-preview.webp`,
-    })),
-    mediaRoot: `${l.assetBase}assets/${firstStageAssets}/`,
-    rideResults: renderRideResults(l, day, firstStageRide), storyTitle, storyBody,
-    source: result?.source.url, published: true, archived,
+    lang: l.lang, day, date, dateLabel,
+    mediaLabel: episode.mediaLabel?.[l.lang] ?? (l.lang === "ru" ? `Материалы за ${dateLabel}` : `Media for ${dateLabel}`),
+    mediaRoot: `${l.assetBase}assets/${episode.heroAssets}/`, items: episode.photos,
+    published: true, archived, photoRow: episode.photoRow ?? true,
+    storyTitle: saved?.storyTitle ?? (written && escapeAttribute(written.title)),
+    storyBody: voice ? renderRideVoice(l, voice, episode.heroAssets, voice.portrait)
+      : saved?.storyBody ?? written?.paragraphs.map(p => `<p data-author-copy>${escapeAttribute(p)}</p>`).join(""),
+    storyLabel: voice?.label[l.lang],
+    storySource: story?.source,
+    rideResults: renderRideResults(l, day, result, ride),
+    source: result?.source.url,
   });
 }
 
@@ -2452,9 +2343,9 @@ function renderManifesto(l) {
 function renderPage(l) {
   const raceDays = shared.raceHomepageMode === "coverage" ? publishedRaceDays : [];
   const openingDay = raceDays.at(-1);
-  const daysWithMaterials = raceDays.filter(day => day.render);
+  const daysWithMaterials = raceDays.filter(day => day.photos?.length);
   const latestRaceDay = daysWithMaterials.at(-1);
-  const currentRaceDay = openingDay?.render ? openingDay : null;
+  const currentRaceDay = openingDay?.photos?.length ? openingDay : null;
   const pastDays = currentRaceDay ? daysWithMaterials.slice(0, -1) : daysWithMaterials;
   const startDate = new Date(`${projectPlan.period.startDate}T12:00:00Z`);
   const startFormatter = new Intl.DateTimeFormat(l.lang, {
@@ -2471,9 +2362,7 @@ function renderPage(l) {
   const stageDateLabel = openingDay && (l.lang === "ru"
     ? `${formatCalendarDate(openingDay.date, l.lang)} ${openingDay.date.slice(0, 4)}`
     : startFormatter.format(new Date(`${openingDay.date}T12:00:00Z`)));
-  const openingStage = openingDay && projectPlan.segments.find(
-    segment => segment.startDate <= openingDay.date && segment.endDate >= openingDay.date,
-  );
+  const openingStage = openingDay?.stage;
   const diaryIsPreparation = openingStage && l.diary.entries.every(entry => entry.date < projectPlan.period.startDate);
   const menuPreviews = openingDay ? {
     ...navigationPreviews,
@@ -2486,7 +2375,8 @@ function renderPage(l) {
     href: `#${raceDayId(latestRaceDay)}`,
     label: currentRaceDay ? l.hero.stageStoryLabel : l.hero.datedStoryLabel(formatCalendarDate(latestRaceDay.date, l.lang)),
   };
-  const firstRowShowsTotal = Boolean(openingStage && projectHistory.entries.length === 1 && firstStageRide.result);
+  const firstRowShowsTotal = Boolean(openingStage && projectHistory.entries.length === 1 &&
+    raceDays.find(day => day.date === projectPlan.period.startDate)?.result);
   const distanceTotal = firstRowShowsTotal ? "" : renderDistanceTotal(l);
   const footerAction = `<a class="site-footer__cta action-primary" href="${storyAction?.href ?? "#diary"}" data-analytics-goal="diary_explore">
     ${storyAction?.label ?? l.footer.diaryCta}${icons.up}
@@ -2723,7 +2613,7 @@ function renderPage(l) {
       </div>`}
     </section>
 
-    ${currentRaceDay ? currentRaceDay.render(l, currentRaceDay) : ""}
+    ${currentRaceDay ? renderRaceDay(l, currentRaceDay) : ""}
 
     <script type="application/json" id="project-updates-data">${JSON.stringify([
       ...l.diary.entries.map(entry => ({ id: `diary:${entry.date}`, kind: 'diary', href: `#diary-entry-${entry.date}`, date: entry.date, dateLabel: entry.fullDateLabel, title: entry.tabLabel.replaceAll('\n', ' ') })).reverse(),

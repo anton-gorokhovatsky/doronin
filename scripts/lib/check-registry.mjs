@@ -15,6 +15,7 @@ export const browserChecks = [
   { id: "film", label: "Archival film playback and sound", script: "scripts/ride-film-check.mjs" },
   { id: "light", label: "Dubai light and data fallbacks", script: "scripts/dubai-light-check.mjs" },
   { id: "journey", label: "Journey interactions and reflow", script: "scripts/journey-browser-check.mjs" },
+  { id: "december", label: "December coverage, gallery, calendar and archive", script: "scripts/december-release-check.mjs" },
   { id: "diary", label: "Diary widget scrolling, hover and keyboard", script: "scripts/diary-widget-check.mjs" },
   { id: "screenshots", label: "Rendered scenario captures", script: "scripts/screenshot-gate.mjs" },
 ].map(check => ({ ...check, args: ["site"] }));

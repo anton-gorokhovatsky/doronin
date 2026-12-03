@@ -1,0 +1,6 @@
+import december01 from "./2026-12-01.mjs";
+import december02 from "./2026-12-02.mjs";
+import december03 from "./2026-12-03.mjs";
+
+// Only days listed here enter the homepage and archive.
+export const publishedEditions = [december01, december02, december03];
