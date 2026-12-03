@@ -2189,14 +2189,14 @@ function renderRideResults(l, day, result, ride) {
     [ru ? "Снаряжение" : "Gear", [
       [ru ? "Велосипед" : "Bike", ride.bike],
       [ru ? "Велокомпьютер" : "Bike computer", ride.bikeComputer],
-    ]],
-  ].map(([title, stats]) => [title, stats.filter(([, value]) => value != null)]).filter(([, stats]) => stats.length);
+    ], "text"],
+  ].map(([title, stats, format]) => [title, stats.filter(([, value]) => value != null), format]).filter(([, stats]) => stats.length);
   const details = detailGroups.length ? `<details class="stage-episode__details">
     ${renderDisclosureCommand(ru ? "Подробные показатели" : "Detailed ride stats")}
     <div class="stage-episode__detail-groups">
-      ${detailGroups.map(([title, stats]) => `<section>
+      ${detailGroups.map(([title, stats, format]) => `<section>
         <h4>${title}</h4>
-        <dl>${stats.map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join("")}</dl>
+        <dl${format === "text" ? ' data-values="text"' : ""}>${stats.map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join("")}</dl>
       </section>`).join("")}
     </div>
   </details>` : "";
