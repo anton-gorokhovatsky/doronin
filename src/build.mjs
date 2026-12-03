@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 
 import { createDiaryContent } from "./content/diary/index.mjs";
 import secondDayVoice from "./content/december/2026-12-02.mjs";
-import thirdDayStory from "./content/december/2026-12-03.mjs";
+import thirdDayContent from "./content/december/2026-12-03.mjs";
 import { validateProjectPlan } from "./project-plan-validation.mjs";
 import { validateProjectStatus, currentProjectStatus } from "./project-status-validation.mjs";
 import { dubaiClock, lightPalette } from "./assets/dubai-light.js";
@@ -2329,13 +2329,16 @@ function renderPastDays(days, l) {
 
 function renderThirdDayEpisode(l, episode, archived = false) {
   const { date, day } = episode;
-  const story = thirdDayStory[l.lang];
+  const { story, photos } = thirdDayContent;
+  const { title, paragraphs } = story[l.lang];
   return renderCurrentDaySection({
     lang: l.lang, day, date, dateLabel: formatCalendarDate(date, l.lang),
     mediaLabel: l.lang === "ru" ? "Фотографии третьего дня" : "Photos from day three",
-    mediaRoot: `${l.assetBase}assets/${episode.heroAssets}/`, items: thirdDayStory.photos,
-    published: true, archived, photoRow: true, storyKicker: "",
-    storyTitle: escapeAttribute(story.title), storyBody: `<p>${escapeAttribute(story.body)}</p>`,
+    mediaRoot: `${l.assetBase}assets/${episode.heroAssets}/`, items: photos,
+    published: true, archived, photoRow: true,
+    storyTitle: escapeAttribute(title),
+    storyBody: paragraphs.map(p => `<p data-author-copy>${escapeAttribute(p)}</p>`).join(""),
+    storySource: story.source,
   });
 }
 

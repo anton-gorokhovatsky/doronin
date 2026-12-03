@@ -422,7 +422,7 @@
   .lab-episode[data-story-layout="photo-row"] :is(.lab-controls, .lab-story) {
     grid-row: 2;
   }
-  .lab-episode[data-story-layout="photo-row"] .lab-controls {
+  .lab-episode[data-story-layout="photo-row"] .lab-scene:has(.ride-voice) .lab-controls {
     align-self: center;
   }
   .lab-episode[data-story-layout="photo-row"] .lab-story:has(.ride-voice) {
