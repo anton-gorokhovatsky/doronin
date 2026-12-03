@@ -9,6 +9,7 @@ import {
   scanFullPage,
   settle,
 } from "./lib/accessibility-helpers.mjs";
+import { checkRideVoiceContrast } from "./lib/ride-voice-contrast.mjs";
 import { startSiteServer } from "./lib/site-server.mjs";
 
 const browsers = selectBrowserEngines({ chromium, webkit });
@@ -295,23 +296,29 @@ async function runKeyboardRoute(browser, browserName, origin, viewport) {
   }
 }
 
-const testRoot = await prepareTestSite(process.argv[2]);
+const args = process.argv.slice(2);
+const voiceOnly = args.includes("--ride-voice");
+const testRoot = await prepareTestSite(args.find(argument => argument !== "--ride-voice"));
 const server = await startSiteServer(testRoot);
 const results = [];
 
 try {
-  const [smokeName, smokeType] = browsers.find(([name]) => name === "chromium") ?? browsers[0];
-  const chromiumBrowser = await smokeType.launch({ headless: true });
-  try {
-    results.push(...(await runAxeSmoke(chromiumBrowser, server.origin)));
-    if (smokeName === "chromium") results.push(...(await runForcedColors(chromiumBrowser, server.origin)));
-  } finally {
-    await chromiumBrowser.close();
+  if (!voiceOnly) {
+    const [smokeName, smokeType] = browsers.find(([name]) => name === "chromium") ?? browsers[0];
+    const chromiumBrowser = await smokeType.launch({ headless: true });
+    try {
+      results.push(...(await runAxeSmoke(chromiumBrowser, server.origin)));
+      if (smokeName === "chromium") results.push(...(await runForcedColors(chromiumBrowser, server.origin)));
+    } finally {
+      await chromiumBrowser.close();
+    }
   }
 
   for (const [browserName, browserType] of browsers) {
     const browser = await browserType.launch({ headless: true });
     try {
+      results.push(...await checkRideVoiceContrast(browser, browserName, server.origin));
+      if (voiceOnly) continue;
       results.push(...(await runReflowMatrix(browser, browserName, server.origin)));
       results.push(...(await runTextSpacing(browser, browserName, server.origin)));
       results.push(
@@ -334,5 +341,6 @@ try {
   await server.close();
 }
 
+expect(results.length > 0, "The selected accessibility check requires the published ride page");
 console.log(`Accessibility gate: ${results.length}/${results.length} PASS`);
 for (const result of results) console.log(result);

@@ -69,7 +69,6 @@
   block-size: 3.5rem;
   background: transparent;
   border: 0;
-  color: var(--ink-deep);
 }
 .ride-voice__player .media-toggle-icon {
   position: absolute;
@@ -78,6 +77,12 @@
   inset: auto 0 0 auto;
   padding: .36rem;
   background: var(--acid);
+  color: var(--ink-deep);
+}
+@media (hover: hover) and (pointer: fine) {
+  .ride-voice__player [data-voice-toggle]:hover .media-toggle-icon {
+    background: color-mix(in srgb, var(--acid) 88%, var(--ink-deep));
+  }
 }
 .ride-voice__player [data-playing="false"] .media-toggle-icon__play {
   display: block;
