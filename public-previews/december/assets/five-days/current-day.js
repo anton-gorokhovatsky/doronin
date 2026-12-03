@@ -1,7 +1,7 @@
 // Promoted current-day gallery. Existing day-two routing owns the five editions.
 const layoutUrl = new URL('./current-day-layout.js', import.meta.url);
 layoutUrl.search = new URL(import.meta.url).search;
-const {default:variant, layoutPublishedGallery} = await import(layoutUrl.href);
+const {default:variant, layoutPhotoRowGallery, layoutPublishedGallery} = await import(layoutUrl.href);
 const params=new URLSearchParams(location.search);
 for (const section of document.querySelectorAll('[data-current-day]')) {
   section.dataset.labVariant=variant.id;
@@ -23,6 +23,7 @@ for (const section of document.querySelectorAll('[data-current-day]')) {
   const currentText=section.querySelector('.lab-current');
   const frames=[...canvas.querySelectorAll('.lab-frame')];
   const published = section.hasAttribute('data-published-stage');
+  const photoRow = section.dataset.storyLayout === 'photo-row';
   const fullSequenceRatios = frames.map(frame => Number(frame.dataset.ratio));
   const count=section.querySelector('.lab-count');
   const dialog=section.querySelector('.lab-viewer');
@@ -84,14 +85,23 @@ for (const section of document.querySelectorAll('[data-current-day]')) {
   }
 
   function arrange({animate=false,instant=false}={}){
-    if(!canvas.clientWidth)return;
+    const width = canvas.clientWidth;
+    if (!width) return;
     const controlsFocus=controls.contains(document.activeElement)?document.activeElement:null;
     const motion = animate && !instant && !reduced();
     const old = new Map(motion ? frames.filter(frame => !frame.hidden).map(frame => [frame, {
       rect: frame.getBoundingClientRect(), slot: frame.dataset.slot, opacity: getComputedStyle(frame).opacity,
     }]) : []);
     section.dataset.layoutReady='true';
-    visualOrder=Array.from({length:Math.min(3,frames.length)},(_,slot)=>frames[normalized(current+slot)]);
+    const style = getComputedStyle(canvas);
+    const gap = parseFloat(style.columnGap) || parseFloat(style.gap) || 12;
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    const orderedFrames = [...frames.slice(current), ...frames.slice(0, current)];
+    const photoLayout = photoRow ? layoutPhotoRowGallery({
+      width, viewportHeight: innerHeight, gap, rem,
+      ratios: orderedFrames.map(frame => Number(frame.dataset.ratio)),
+    }) : null;
+    visualOrder = orderedFrames.slice(0, photoLayout?.positions.length ?? 3);
     const visible=new Set(visualOrder);
     for(const frame of frames){
       frame.getAnimations().forEach(animation => animation.cancel());
@@ -112,9 +122,6 @@ for (const section of document.querySelectorAll('[data-current-day]')) {
     // Reorder the same nodes, so keyboard order follows the visible sequence.
     const existingOrder=[...canvas.children].filter(frame=>visible.has(frame));
     if(existingOrder.some((frame,index)=>frame!==visualOrder[index]))for(const frame of visualOrder)canvas.append(frame);
-    const style=getComputedStyle(canvas);
-    const gap=parseFloat(style.columnGap)||parseFloat(style.gap)||12;
-    const rem=parseFloat(getComputedStyle(document.documentElement).fontSize)||16;
     section.dataset.queueCompact=String(variant.id==='queue'&&canvas.clientWidth<36*rem);
     const controlsHeight=Math.max(44,controls.getBoundingClientRect().height);
     const sectionInset=canvas.getBoundingClientRect().top-section.getBoundingClientRect().top;
@@ -122,7 +129,7 @@ for (const section of document.querySelectorAll('[data-current-day]')) {
     const controlsGap=parseFloat(getComputedStyle(controls).marginBlockStart)||0;
     const availableHeight=Math.max(220,innerHeight-sectionInset-menuBottom-2*gap-controlsHeight-controlsGap);
     const layoutInput={width:canvas.clientWidth,viewportWidth:innerWidth,viewportHeight:innerHeight,ratios:visualOrder.map(frame=>Number(frame.dataset.ratio)),fullSequenceRatios,gap,rem,controlsHeight,currentTextHeight:0,availableHeight};
-    layoutSpec = published ? layoutPublishedGallery(layoutInput) : variant.layout(layoutInput);
+    layoutSpec = photoLayout ?? (published ? layoutPublishedGallery(layoutInput) : variant.layout(layoutInput));
     if (currentText && layoutSpec.currentText) {
       // The source width changes with its native format. Measure the actual
       // copy at the available width before giving the lower pair its positions.
@@ -158,7 +165,7 @@ for (const section of document.querySelectorAll('[data-current-day]')) {
       frame.style.width=`${p.width}px`;
       frame.style.height=`${p.height}px`;
       frame.style.transform=`translate(${p.x}px,${p.y}px)`;
-      frame.style.zIndex=String(published ? 3 - slot : slot===0?3:2-slot);
+      frame.style.zIndex=String(published ? visualOrder.length - slot : slot===0?3:2-slot);
       if(motion && !published){
         if(variant.id==='queue' && slot===0){
           frame.querySelector('.lab-photo,video').animate([{opacity:.35},{opacity:1}],{duration:240,easing:'cubic-bezier(.22,1,.36,1)'});

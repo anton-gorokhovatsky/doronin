@@ -48,8 +48,7 @@ export function renderCurrentDay({lang, media, story, plan, mediaRoot}) {
 export function renderCurrentDaySection({
   lang, day, date, dateLabel, status, mediaLabel, items, mediaRoot, summary = '',
   storyTitle, storyLabel, storyBody, storyKicker, previousStory, source, storySource, published = false, archived = false,
-  rideResults = '', rideDetails = '',
-  storyBeforeResults = false, storyPortrait,
+  rideResults = '', photoRow = false,
 }) {
   const en = lang === 'en';
   const text = en ? {
@@ -65,12 +64,10 @@ export function renderCurrentDaySection({
   const dayTitleId = `lab-day-title${suffix}`;
   const storyTitleId = published ? `life-story-title${suffix}` : 'lab-story-title';
   const kicker = storyKicker ?? text.remembered;
-  const portrait = storyPortrait ? `<img class="lab-story__portrait" src="${esc(storyPortrait)}" width="168" height="252" alt="" decoding="async" loading="lazy">` : '';
   const heading = storyTitle ? `<h3 class="lab-story__title" id="${storyTitleId}"${published ? ' data-author-copy' : ''}>${storyTitle}</h3>` : '';
   const storyName = heading ? `aria-labelledby="${storyTitleId}"` : `aria-label="${esc(storyLabel)}"`;
   const story = storyBody && (heading || storyLabel)
-    ? `<aside class="lab-story" id="life-story-${day}" ${storyName}>${kicker ? `<p class="lab-story__kicker">${esc(kicker)}</p>` : ''}${portrait}${heading}<div class="lab-story__body">${storyBody}${previousStory ? `<nav class="lab-footer" aria-label="${text.older}"><a href="${previousStory.href}" class="lab-previous"><span>${text.older}</span><strong>${icon('left')}${esc(previousStory.title)}</strong></a></nav>` : ''}</div></aside>` : '';
-  const companion = storyBeforeResults ? `<div class="lab-scene__side">${story}${rideResults}</div>` : story;
+    ? `<aside class="lab-story" id="life-story-${day}" ${storyName}>${kicker ? `<p class="lab-story__kicker">${esc(kicker)}</p>` : ''}${heading}<div class="lab-story__body">${storyBody}${previousStory ? `<nav class="lab-footer" aria-label="${text.older}"><a href="${previousStory.href}" class="lab-previous"><span>${text.older}</span><strong>${icon('left')}${esc(previousStory.title)}</strong></a></nav>` : ''}</div></aside>` : '';
   const frames = items.map((item, index) => {
     const firstPreview = item.preview && !archived && index === 0;
     const loading = !firstPreview && (archived || item.preview) ? ' loading="lazy"' : '';
@@ -83,11 +80,11 @@ export function renderCurrentDaySection({
     <div class="lab-error" hidden><p>${text.failed}</p><button type="button" data-retry>${text.retry}</button></div>
     </figure>`;
   }).join('');
-  return `<section data-current-day class="${archived ? '' : 'section section--light '}lab-episode" id="race-day-${day}" data-episode="${day}"${published ? ' data-published-stage' : ''} tabindex="-1" aria-labelledby="${dayTitleId}">
+  return `<section data-current-day class="${archived ? '' : 'section section--light '}lab-episode" id="race-day-${day}" data-episode="${day}"${published ? ' data-published-stage' : ''}${photoRow ? ' data-story-layout="photo-row"' : ''} tabindex="-1" aria-labelledby="${dayTitleId}">
     <header class="lab-day"><h2 class="lab-day__date" id="${dayTitleId}"><time datetime="${date}">${dateLabel}</time>${status ? ` <span>· ${status}</span>` : ''}</h2></header>
     <div class="lab-scene"><div class="lab-media">${summary}<div class="lab-canvas" role="group" aria-label="${mediaLabel}">${frames}</div>
-    <nav class="lab-controls" aria-label="${mediaLabel}"><span class="lab-count diary-media__position" aria-live="polite" aria-atomic="true"><strong>01</strong><span> / </span><span>${String(items.length).padStart(2,'0')}</span></span><div class="lab-arrows diary-media__controls"><button type="button" data-lab-prev aria-label="${text.prev}">${icon('left')}</button><button type="button" data-lab-next aria-label="${text.next}">${icon('right')}</button></div></nav>${storyBeforeResults ? '' : rideResults}</div>
-    ${companion}${rideDetails}</div>
+    <nav class="lab-controls" aria-label="${mediaLabel}"><span class="lab-count diary-media__position" aria-live="polite" aria-atomic="true"><strong>01</strong><span> / </span><span>${String(items.length).padStart(2,'0')}</span></span><div class="lab-arrows diary-media__controls"><button type="button" data-lab-prev aria-label="${text.prev}">${icon('left')}</button><button type="button" data-lab-next aria-label="${text.next}">${icon('right')}</button></div></nav>${photoRow ? '' : rideResults}</div>
+    ${story}${photoRow ? rideResults : ''}</div>
     <dialog class="lab-viewer" aria-label="${en?'Photograph':'Фотография'}">
       <button type="button" data-lab-close aria-label="${text.close}"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 4 12 12M12 4 4 12"/></svg></button>
       <img alt="">

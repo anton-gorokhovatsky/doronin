@@ -2186,19 +2186,20 @@ function renderRideSpeed(speedKmh, lang) {
   return `<span class="ride-speed">${formatProjectNumber(speedKmh, lang)} ${lang === "ru" ? "км/ч" : "km/h"}</span>`;
 }
 
-function renderRideVoice(l, voice, assetFolder) {
+function renderRideVoice(l, voice, assetFolder, portrait) {
   const ru = l.lang === "ru";
+  const assetRoot = `${l.assetBase}assets/${assetFolder}/`;
   const cues = voice.paragraphs.flat().map(([start, end, russian, english]) => ({
     start, end, text: escapeAttribute(ru ? russian : english),
   }));
   return `<div class="ride-voice" data-ride-voice>
     <audio controls preload="none" aria-label="${ru ? "Запись Виктора" : "Victor’s recording"}">
-      <source src="${l.assetBase}assets/${assetFolder}/${voice.file}" type="audio/mp4">
+      <source src="${assetRoot}${voice.file}" type="audio/mp4">
     </audio>
     <div class="ride-voice__player" data-voice-player hidden>
       <div class="diary-media__controls">
         <button type="button" data-voice-toggle data-playing="false" aria-label="${ru ? "Воспроизвести запись" : "Play recording"}"
-          data-pause-label="${ru ? "Приостановить запись" : "Pause recording"}">${mediaIcons.toggle}</button>
+          data-pause-label="${ru ? "Приостановить запись" : "Pause recording"}"><img class="ride-voice__portrait" src="${assetRoot}${portrait}" width="168" height="252" alt="" decoding="async" loading="lazy">${mediaIcons.toggle}</button>
       </div>
       <input class="ride-voice__seek" type="range" min="0" max="${voice.duration}" value="0" step="any" data-voice-seek
         aria-label="${ru ? "Позиция в записи" : "Position in recording"}" data-time-of="${ru ? "из" : "of"}">
@@ -2212,9 +2213,9 @@ function renderRideVoice(l, voice, assetFolder) {
   </div>`;
 }
 
-function renderRideResults(l, day, ride, { wideDetails = false } = {}) {
+function renderRideResults(l, day, ride) {
   const { result, movingTime, averageSpeedKmh, weather } = ride;
-  if (!result) return {};
+  if (!result) return "";
   const ru = l.lang === "ru";
   const measure = (value, unit) => Number.isFinite(value) ? `${formatProjectNumber(value, l.lang)} ${unit}` : undefined;
   const temperature = value => Number.isFinite(value) ? `${ru && value > 0 ? "+" : ""}${measure(value, "°C")}` : undefined;
@@ -2258,16 +2259,15 @@ function renderRideResults(l, day, ride, { wideDetails = false } = {}) {
       </section>`).join("")}
     </div>
   </details>` : "";
-  const rideResults = `<section class="stage-episode__references" aria-labelledby="${titleId}">
+  return `<section class="stage-episode__references" aria-labelledby="${titleId}">
     <header class="stage-episode__result-heading">
       <h3 id="${titleId}">${ru ? "Итоги заезда" : "Ride results"}</h3>
       <a class="text-link text-link--dark stage-episode__source" href="${escapeAttribute(result.source.url)}" target="_blank" rel="noopener noreferrer">${renderExternalLinkLabel(ru ? "Данные из Strava" : "Data from Strava")}</a>
     </header>
     <div class="stage-episode__figures">${renderMetrics(keyStats, "diary__fact")}</div>
     ${conditions ? `<p class="stage-episode__conditions">${conditions}</p>` : ""}
-    ${wideDetails ? "" : details}
+    ${details}
   </section>`;
-  return { rideResults, rideDetails: wideDetails ? details : "" };
 }
 
 const firstStagePhotos = [
@@ -2319,16 +2319,14 @@ function renderPastDays(days, l) {
 function renderSecondDayEpisode(l, episode, archived = false) {
   const { date, day } = episode;
   const ru = l.lang === "ru";
-  const results = renderRideResults(l, day, secondDayRide, { wideDetails: true });
   return renderCurrentDaySection({
     lang: l.lang, day, date, dateLabel: formatCalendarDate(date, l.lang),
     mediaLabel: ru ? "Фотографии второго дня" : "Photos from day two",
     mediaRoot: `${l.assetBase}assets/${episode.heroAssets}/`, published: true, archived,
     storyKicker: "",
     storyLabel: ru ? "Запись Виктора после заезда" : "Victor’s recording after the ride",
-    storyPortrait: `${l.assetBase}assets/${episode.heroAssets}/victor-7166.webp`,
-    storyBody: renderRideVoice(l, secondDayVoice, episode.heroAssets),
-    ...results, storyBeforeResults: true, source: episode.result?.source.url,
+    storyBody: renderRideVoice(l, secondDayVoice, episode.heroAssets, "victor-7166.webp"),
+    rideResults: renderRideResults(l, day, secondDayRide), photoRow: true, source: episode.result?.source.url,
     items: [
       {
         kind: "image", file: "ride-7119.jpg", preview: "ride-7119-preview.webp", width: 2592, height: 1728,
@@ -2371,7 +2369,6 @@ function renderFirstStageEpisode(l, episode, archived = false) {
   if (!storyTitle || !storyBody) throw new Error(`Missing first-stage story for ${l.lang}.`);
 
   const { date, day } = episode;
-  const results = renderRideResults(l, day, firstStageRide);
   return renderCurrentDaySection({
     lang: l.lang, day, date, dateLabel: formatCalendarDate(date, l.lang),
     mediaLabel: ru ? "Кадры первого этапа" : "Photos from the first stage",
@@ -2380,7 +2377,8 @@ function renderFirstStageEpisode(l, episode, archived = false) {
       preview: `ride-${id}-preview.webp`,
     })),
     mediaRoot: `${l.assetBase}assets/${firstStageAssets}/`,
-    ...results, storyTitle, storyBody, source: result?.source.url, published: true, archived,
+    rideResults: renderRideResults(l, day, firstStageRide), storyTitle, storyBody,
+    source: result?.source.url, published: true, archived,
   });
 }
 

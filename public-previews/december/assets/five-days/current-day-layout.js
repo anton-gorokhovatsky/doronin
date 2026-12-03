@@ -141,6 +141,51 @@ export function layoutPublishedGallery({width, ratios, gap, rem, fullSequenceRat
   return {height, positions, controls};
 }
 
+// Keep the lead photograph and the controls at a stable height as the full
+// frames of different proportions fill the row beside it or below it.
+export function layoutPhotoRowGallery({width, viewportHeight, ratios, gap, rem}) {
+  const [leadRatio, ...previews] = ratios;
+  if (!previews.length) return null;
+
+  if (width < 60 * rem) {
+    if (width >= 36 * rem || leadRatio <= 1) return null;
+    const base = layoutPublishedGallery({width, ratios: ratios.slice(0, 3), gap, rem, fullSequenceRatios: ratios});
+    const lead = base.positions[0];
+    const previewHeight = base.height - lead.height - gap;
+    return {
+      ...base,
+      positions: [lead, ...fitPreviewRow(previews, width, previewHeight, 0, base.height, gap)],
+    };
+  }
+
+  const height = Math.min(29 * rem, Math.max(19 * rem, viewportHeight * .48), width / 2.4);
+  const leadWidth = height * leadRatio;
+  const previewStart = leadWidth + gap;
+  return {
+    height,
+    positions: [
+      {x: 0, y: 0, width: leadWidth, height},
+      ...fitPreviewRow(previews, width - previewStart, height * .88, previewStart, height, gap),
+    ],
+    controls: {x: 0, width: leadWidth},
+  };
+}
+
+function fitPreviewRow(ratios, width, heightLimit, left, bottom, gap) {
+  const row = [];
+  let ratioSum = 0;
+  let height = heightLimit;
+  for (const ratio of ratios) {
+    const fit = (width - row.length * gap) / (ratioSum + ratio);
+    if (row.length && fit * Math.min(ratio, ...row) < 44) break;
+    row.push(ratio);
+    ratioSum += ratio;
+    height = Math.min(heightLimit, fit);
+    if (fit <= heightLimit) break;
+  }
+  return placePreviewRow(row, height, left, bottom - height, gap);
+}
+
 function placePreviewRow(ratios, height, left, top, gap) {
   return ratios.map(ratio => {
     const width = height * ratio;
