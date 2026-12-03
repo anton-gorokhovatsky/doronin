@@ -322,6 +322,9 @@
   scroll-margin-block-start: calc(-1 * var(--page-scroll-inset));
   padding-block-end: var(--space-stack);
 }
+.lab-episode.section[data-published-stage]:has(.stage-episode__details[open]) {
+  padding-block-end: var(--space-group);
+}
 .lab-episode[data-published-stage] ~ #distance { padding-block-start: var(--space-group); }
 .lab-episode[data-published-stage] .lab-canvas { overflow-anchor: none; }
 .stage-episode__references {
@@ -378,7 +381,6 @@
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-stack) var(--space-group);
   margin-block-start: var(--space-pair);
-  border-block-start: 1px solid var(--line-dark);
 }
 @container (min-width: 39rem) {
   .stage-episode__detail-groups {
