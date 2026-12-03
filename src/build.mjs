@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 
 import { createDiaryContent } from "./content/diary/index.mjs";
 import secondDayVoice from "./content/december/2026-12-02.mjs";
+import thirdDayStory from "./content/december/2026-12-03.mjs";
 import { validateProjectPlan } from "./project-plan-validation.mjs";
 import { validateProjectStatus, currentProjectStatus } from "./project-status-validation.mjs";
 import { dubaiClock, lightPalette } from "./assets/dubai-light.js";
@@ -117,6 +118,7 @@ const heroVideoVersion = createHash("sha256")
   .slice(0, 10);
 const firstStageAssets = "december-day-01";
 const secondDayAssets = "december-day-02";
+const thirdDayAssets = "december-day-03";
 async function raceHeroVersion(directory, mobilePoster) {
   const files = ["hero.mp4", "hero-mobile.mp4", "hero-poster.jpg"];
   if (mobilePoster) files.push(mobilePoster);
@@ -2298,6 +2300,15 @@ const publishedRaceDays = [{
   heroScrim: true,
   mobilePoster: secondDayMobilePoster,
   render: renderSecondDayEpisode,
+}, {
+  day: "03",
+  date: "2026-12-03",
+  title: { ru: locales.ru.distance.baseDayLabel, en: locales.en.distance.baseDayLabel },
+  startLabel: { ru: "Виктор на трассе", en: "Victor is on the course" },
+  heroAssets: thirdDayAssets,
+  heroImage: { file: `${thirdDayAssets}/hero.webp`, mobileFile: `${thirdDayAssets}/hero-mobile.webp` },
+  heroScrim: true,
+  render: renderThirdDayEpisode,
 }];
 
 function raceDayId(episode) {
@@ -2314,6 +2325,18 @@ function renderPastDays(days, l) {
       }).join("")}
     </ol>
   </div>`;
+}
+
+function renderThirdDayEpisode(l, episode, archived = false) {
+  const { date, day } = episode;
+  const story = thirdDayStory[l.lang];
+  return renderCurrentDaySection({
+    lang: l.lang, day, date, dateLabel: formatCalendarDate(date, l.lang),
+    mediaLabel: l.lang === "ru" ? "Фотографии третьего дня" : "Photos from day three",
+    mediaRoot: `${l.assetBase}assets/${episode.heroAssets}/`, items: thirdDayStory.photos,
+    published: true, archived, photoRow: true, storyKicker: "",
+    storyTitle: escapeAttribute(story.title), storyBody: `<p>${escapeAttribute(story.body)}</p>`,
+  });
 }
 
 function renderSecondDayEpisode(l, episode, archived = false) {
