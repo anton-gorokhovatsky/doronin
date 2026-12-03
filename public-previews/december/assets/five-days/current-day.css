@@ -450,6 +450,9 @@
   max-inline-size: none;
   align-self: start;
 }
+.lab-episode[data-story-layout="photo-row"] .lab-voice + .lab-story {
+  margin-block: calc(var(--space-group) - var(--space-stack));
+}
 .lab-episode[data-story-layout="photo-row"] .lab-story__title {
   margin-block-end: var(--space-pair);
 }

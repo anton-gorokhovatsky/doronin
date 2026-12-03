@@ -40,8 +40,8 @@ export default {
         [18.94, 21.56, "Не думал, что на третий день.", "I didn’t think it would be on day three."],
       ],
       [
-        [21.68, 25.48, "Но, как говорят у нас в «Гастродинамике»,", "But as we say at Gastrodynamics,"],
-        [25.50, 27.56, "выживу, слава богу.", "I’ll survive, thank God."],
+        [21.68, 25.48, "Но, как говорят у нас в «Гастродинамике»…", "But as we say at Gastrodynamics…"],
+        [25.50, 27.56, "Выжил и слава богу.", "I survived, thank God."],
         [27.71, 35.46, "Просто ты двигаешься медленнее и дольше.", "You just move more slowly and for longer."],
       ],
     ],
