@@ -198,14 +198,27 @@ async function checkProfile(browser, engine, base, output, profile, expected) {
     await frame(page, output, `${name}-entry`);
 
     const photo = parts.section.locator('[data-slot="0"] .lab-photo');
+    const photoSources = await parts.section.locator('.lab-photo').evaluateAll(links => links.map(link => link.href));
     await photo.click();
     const dialog = parts.section.locator('.lab-viewer');
     assert.equal(await dialog.evaluate(element => element.open), true);
-    await dialog.locator('img').evaluate(image => image.decode());
-    assert.equal(await dialog.locator('img').evaluate(image => image.src), await photo.evaluate(link => link.href));
+    const fullPhoto = dialog.locator('img');
+    const viewerCount = dialog.locator('.lab-viewer__count');
+    await page.waitForFunction(src => document.querySelector('.lab-viewer[open] img').src === src, photoSources[0]);
+    assert.deepEqual((await viewerCount.textContent()).match(/\d+/g).map(Number), [1, 2]);
+    await dialog.locator('[data-lab-viewer-next]').click();
+    await page.waitForFunction(src => document.querySelector('.lab-viewer[open] img').src === src, photoSources[1]);
+    assert.deepEqual((await viewerCount.textContent()).match(/\d+/g).map(Number), [2, 2], 'The photo viewer skips inline videos');
+    await page.keyboard.press('ArrowRight');
+    assert.deepEqual((await viewerCount.textContent()).match(/\d+/g).map(Number), [1, 2], 'The viewer wraps from the final photo');
+    await page.keyboard.press('ArrowLeft');
+    await page.waitForFunction(src => document.querySelector('.lab-viewer[open] img').src === src, photoSources[1]);
+    await fullPhoto.evaluate(image => image.decode());
     await page.keyboard.press('Escape');
     assert.equal(await dialog.evaluate(element => element.open), false);
-    assert.equal(await photo.evaluate(element => element === document.activeElement), true, 'Full-view return restores photo focus');
+    await settled(page, parts.section, 2);
+    assert.equal(await photo.evaluate(element => element === document.activeElement && !element.inert), true,
+      'Closing focuses the last photo viewed in the shared gallery');
 
     await parts.section.locator('[data-kind="video"] .lab-select').click();
     await settled(page, parts.section, 1);

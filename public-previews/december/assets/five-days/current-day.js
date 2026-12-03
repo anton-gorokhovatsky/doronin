@@ -26,9 +26,6 @@ for (const section of document.querySelectorAll('[data-current-day]')) {
   const photoRow = section.dataset.storyLayout === 'photo-row';
   const fullSequenceRatios = frames.map(frame => Number(frame.dataset.ratio));
   const count=section.querySelector('.lab-count');
-  const dialog=section.querySelector('.lab-viewer');
-  let fullImage=dialog.querySelector('img');
-  const close=dialog.querySelector('[data-lab-close]');
   const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
   const reduced=()=>motionPreference.matches||document.documentElement.dataset.reduceMotion==='true';
   const normalized=index=>(index%frames.length+frames.length)%frames.length;
@@ -40,7 +37,19 @@ for (const section of document.querySelectorAll('[data-current-day]')) {
   let scheduled;
   let dragging;
   let suppressDragClick = false;
-  let photoOpener;
+  const openPhoto = bindPhotoViewer(section.querySelector('.lab-viewer'), frames, {
+    reduced,
+    loading: config.text.loading,
+    restore(photo, index) {
+      if (!canvas.clientWidth) return;
+      if (current !== index) select(index, { keyboard: true });
+      photo.focus({ preventScroll: true });
+      const bounds = photo.getBoundingClientRect();
+      if (bounds.top < 0 || bounds.bottom > innerHeight) {
+        photo.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+      }
+    },
+  });
 
   function pauseVideos(except){for(const video of canvas.querySelectorAll('video'))if(video!==except)video.pause();}
 
@@ -234,24 +243,10 @@ for (const section of document.querySelectorAll('[data-current-day]')) {
       return;
     }
     const photo=event.target.closest('.lab-photo');
-    if(photo){
-      event.preventDefault();pauseVideos();photoOpener=photo;
-      const thumbnail = photo.querySelector('img');
-      const preview = thumbnail.currentSrc || thumbnail.src;
-      if (fullImage.src !== photo.href) fullImage.src = preview;
-      fullImage.alt = thumbnail.alt;
-      dialog.showModal();close.focus({preventScroll:true});
-      if (fullImage.src !== photo.href) {
-        const original = new Image();
-        original.alt = thumbnail.alt;
-        original.src = photo.href;
-        original.decode().then(() => {
-          if (dialog.open && photoOpener === photo) {
-            fullImage.replaceWith(original);
-            fullImage = original;
-          }
-        }, () => {});
-      }
+    if(photo && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey){
+      event.preventDefault();
+      pauseVideos();
+      openPhoto(photo);
     }
   });
   canvas.addEventListener('keydown',event=>{
@@ -309,9 +304,6 @@ for (const section of document.querySelectorAll('[data-current-day]')) {
     arrange({animate});
   });
   canvas.querySelectorAll('img').forEach(img=>img.draggable=false);
-  close.addEventListener('click',()=>dialog.close());
-  dialog.addEventListener('click',event=>{if(event.target===dialog)dialog.close();});
-  dialog.addEventListener('close',()=>photoOpener?.focus({preventScroll:true}));
 
   for(const frame of frames){
     const media=frame.querySelector('video,img');
@@ -340,6 +332,136 @@ for (const section of document.querySelectorAll('[data-current-day]')) {
   addEventListener('hashchange',syncLanguageLinks);
   document.fonts?.ready.then(()=>arrange());
   arrange();
+}
+
+function bindPhotoViewer(dialog, frames, { reduced, loading, restore }) {
+  const photos = frames.flatMap((frame, index) => {
+    const link = frame.querySelector('.lab-photo');
+    return link ? [{ link, index }] : [];
+  });
+  if (!photos.length) return;
+
+  const stage = dialog.querySelector('.lab-viewer__stage');
+  const feedback = dialog.querySelector('.lab-viewer__feedback');
+  const status = feedback.querySelector('[data-lab-viewer-status]');
+  const retry = feedback.querySelector('[data-lab-viewer-retry]');
+  const close = dialog.querySelector('[data-lab-close]');
+  const position = dialog.querySelector('[data-lab-viewer-index]');
+  let image = stage.querySelector('img');
+  let selection = 0;
+  let photoRequest = 0;
+  let gesture;
+
+  function makeImage(src, alt) {
+    const photo = new Image();
+    photo.alt = alt;
+    photo.draggable = false;
+    photo.decoding = 'async';
+    photo.src = src;
+    return photo;
+  }
+
+  function showPhoto(index) {
+    selection = (index + photos.length) % photos.length;
+    position.textContent = String(selection + 1).padStart(2, '0');
+    const request = ++photoRequest;
+    const { link } = photos[selection];
+    const thumbnail = link.querySelector('img');
+    const preview = thumbnail.currentSrc || thumbnail.src;
+    feedback.hidden = true;
+    retry.hidden = true;
+    if (image.src === link.href && image.naturalWidth) return;
+
+    // Replace the old frame before requesting the new original. The counter
+    // and alt text always belong to the photograph being loaded.
+    const original = makeImage(link.href, thumbnail.alt);
+    const standIn = preview === link.href ? original : makeImage(preview, thumbnail.alt);
+    image.replaceWith(standIn);
+    image = standIn;
+    const loadingTimer = setTimeout(() => {
+      if (!dialog.open || request !== photoRequest) return;
+      status.textContent = loading;
+      feedback.hidden = false;
+    }, 180);
+
+    function finish() {
+      clearTimeout(loadingTimer);
+      if (!dialog.open || request !== photoRequest) return;
+      if (original.naturalWidth) {
+        if (image !== original) {
+          original.style.translate = image.style.translate;
+          image.replaceWith(original);
+          image = original;
+        }
+        feedback.hidden = true;
+      } else {
+        status.textContent = status.dataset.error;
+        feedback.hidden = false;
+        retry.hidden = false;
+      }
+    }
+    original.decode().then(finish, finish);
+  }
+
+  dialog.querySelector('[data-lab-viewer-prev]').addEventListener('click', () => showPhoto(selection - 1));
+  dialog.querySelector('[data-lab-viewer-next]').addEventListener('click', () => showPhoto(selection + 1));
+  retry.addEventListener('click', () => {
+    close.focus({ preventScroll: true });
+    showPhoto(selection);
+  });
+  dialog.addEventListener('keydown', event => {
+    if (photos.length < 2 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const destinations = { ArrowLeft: selection - 1, ArrowRight: selection + 1, Home: 0, End: photos.length - 1 };
+    if (!Object.hasOwn(destinations, event.key)) return;
+    event.preventDefault();
+    showPhoto(destinations[event.key]);
+  });
+
+  function resetGesture() {
+    gesture = null;
+    image.style.translate = '';
+  }
+
+  stage.addEventListener('pointerdown', event => {
+    if (!event.isPrimary) return resetGesture();
+    if (photos.length < 2 || event.button !== 0) return;
+    gesture = { id: event.pointerId, x: event.clientX, y: event.clientY };
+    stage.setPointerCapture(event.pointerId);
+  });
+  stage.addEventListener('pointermove', event => {
+    if (gesture?.id !== event.pointerId || reduced()) return;
+    const dx = event.clientX - gesture.x;
+    const dy = event.clientY - gesture.y;
+    image.style.translate = Math.abs(dx) > Math.abs(dy) * 1.5 ? `${Math.max(-64, Math.min(64, dx * .25))}px` : '';
+  });
+  stage.addEventListener('pointerup', event => {
+    if (gesture?.id !== event.pointerId) return;
+    const dx = event.clientX - gesture.x;
+    const dy = event.clientY - gesture.y;
+    resetGesture();
+    if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.5) showPhoto(selection + (dx < 0 ? 1 : -1));
+  });
+  for (const event of ['pointercancel', 'lostpointercapture']) {
+    stage.addEventListener(event, ({ pointerId }) => {
+      if (gesture?.id === pointerId) resetGesture();
+    });
+  }
+
+  close.addEventListener('click', () => dialog.close());
+  dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
+  dialog.addEventListener('close', () => {
+    if (dialog.open) return;
+    photoRequest += 1;
+    resetGesture();
+    const { link, index } = photos[selection];
+    restore(link, index);
+  });
+
+  return photo => {
+    dialog.showModal();
+    showPhoto(photos.findIndex(({ link }) => link === photo));
+    close.focus({ preventScroll: true });
+  };
 }
 
 for (const voice of document.querySelectorAll('[data-ride-voice]')) {

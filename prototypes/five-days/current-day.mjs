@@ -54,13 +54,21 @@ export function renderCurrentDaySection({
   const en = lang === 'en';
   const text = en ? {
     prev: 'Previous material', next: 'Next material',
-    select: 'Show material', open: 'Open photograph', older: 'Previous story', close: 'Close photograph',
+    select: 'Show material', open: 'Open photograph', older: 'Previous story',
     failed: 'This material could not be loaded', retry: 'Try again', loading: 'Loading…',
   } : {
     prev: 'Предыдущий материал', next: 'Следующий материал',
-    select: 'Показать материал', open: 'Открыть фотографию', older: 'Предыдущая история', close: 'Закрыть фотографию',
+    select: 'Показать материал', open: 'Открыть фотографию', older: 'Предыдущая история',
     failed: 'Материал не загрузился', retry: 'Повторить загрузку', loading: 'Загружаем…',
   };
+  const viewer = en ? {
+    name: 'Photo gallery', close: 'Close gallery', prev: 'Previous photo', next: 'Next photo',
+    failed: 'The full-size photo could not load',
+  } : {
+    name: 'Фотогалерея', close: 'Закрыть галерею', prev: 'Предыдущая фотография', next: 'Следующая фотография',
+    failed: 'Оригинал фотографии не загрузился',
+  };
+  const photoCount = items.filter(item => item.kind !== 'video').length;
   const suffix = published && day !== "01" ? `-${day}` : "";
   const dayTitleId = `lab-day-title${suffix}`;
   const storyTitleId = published ? `life-story-title${suffix}` : 'lab-story-title';
@@ -85,9 +93,20 @@ export function renderCurrentDaySection({
     <div class="lab-scene"><div class="lab-media">${summary}<div class="lab-canvas" role="group" aria-label="${mediaLabel}">${frames}</div>
     <nav class="lab-controls" aria-label="${mediaLabel}"><span class="lab-count diary-media__position" aria-live="polite" aria-atomic="true"><strong>01</strong><span> / </span><span>${String(items.length).padStart(2,'0')}</span></span><div class="lab-arrows diary-media__controls"><button type="button" data-lab-prev aria-label="${text.prev}">${icon('left')}</button><button type="button" data-lab-next aria-label="${text.next}">${icon('right')}</button></div></nav>${photoRow ? '' : rideResults}</div>
     ${story}${photoRow ? rideResults : ''}</div>
-    <dialog class="lab-viewer" aria-label="${en?'Photograph':'Фотография'}">
-      <button type="button" data-lab-close aria-label="${text.close}"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 4 12 12M12 4 4 12"/></svg></button>
-      <img alt="">
+    <dialog class="lab-viewer" aria-label="${viewer.name}">
+      <button class="lab-viewer__close" type="button" data-lab-close aria-label="${viewer.close}" autofocus><svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 4 12 12M12 4 4 12"/></svg></button>
+      <div class="lab-viewer__stage"><img alt=""></div>
+      <div class="lab-viewer__footer">
+        <div class="lab-viewer__feedback" hidden>
+          <p role="status" data-lab-viewer-status data-error="${viewer.failed}"></p>
+          <button type="button" data-lab-viewer-retry hidden>${text.retry}</button>
+        </div>
+        <div class="lab-viewer__controls"${photoCount < 2 ? ' hidden' : ''}>
+          <button type="button" data-lab-viewer-prev aria-label="${viewer.prev}">${icon('left')}</button>
+          <span class="lab-viewer__count diary-media__position" role="status" aria-atomic="true"><strong data-lab-viewer-index>01</strong><span> / </span><span>${String(photoCount).padStart(2,'0')}</span></span>
+          <button type="button" data-lab-viewer-next aria-label="${viewer.next}">${icon('right')}</button>
+        </div>
+      </div>
     </dialog>
     <script type="application/json" id="lab-config${suffix}" data-lab-config>${JSON.stringify({lang,text,source,storySource})}</script>
   </section>`;

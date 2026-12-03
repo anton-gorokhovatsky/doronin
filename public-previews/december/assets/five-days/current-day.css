@@ -172,13 +172,77 @@
 .lab-error[hidden] { display:none; }
 .lab-error p { margin:0; }
 .lab-error button { border:1px solid var(--line-dark); min-height:44px; padding:.4em .7em; background:transparent; color:inherit; font:inherit; cursor:pointer; }
-.lab-viewer { position:fixed; inset:0; width:100vw; height:100dvh; max-width:none; max-height:none; margin:0; padding:var(--space-group); border:0; background:#07120f; color:#f1f5ed; }
+:root:has(.lab-viewer[open]) { overflow:hidden; }
+.lab-viewer {
+  --text-editorial: #f1f5ed;
+  --text-editorial-faint: #aebfba;
+  position: fixed;
+  inset: 0;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: max(var(--space-pair), env(safe-area-inset-top))
+    max(var(--space-pair), env(safe-area-inset-right))
+    max(var(--space-pair), env(safe-area-inset-bottom))
+    max(var(--space-pair), env(safe-area-inset-left));
+  border: 0;
+  background: #07120f;
+  color: var(--text-editorial);
+  overscroll-behavior: contain;
+}
 .lab-viewer::backdrop { background:#07120f; }
-.lab-viewer[open] { display:grid; place-items:center; }
-.lab-viewer img { width:100%; height:100%; min-height:0; object-fit:contain; }
-.lab-viewer button { position:absolute; top:var(--space-pair); right:var(--space-pair); display:grid; place-items:center; width:44px; height:44px; padding:0; border:1px solid rgba(255,255,255,.5); border-radius:0; color:inherit; background:#07120f; cursor:pointer; }
+.lab-viewer[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: var(--space-pair);
+}
+.lab-viewer__stage {
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+  overflow: clip;
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+}
+.lab-viewer__stage img { display:block; width:100%; height:100%; min-height:0; object-fit:contain; }
+.lab-viewer__footer { display:grid; justify-items:center; gap:var(--space-pair); }
+.lab-viewer__controls { display:flex; align-items:center; gap:var(--space-pair); }
+.lab-viewer__count { flex:none; inline-size:5em; justify-content:center; flex-wrap:nowrap; }
+.lab-viewer__feedback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: var(--space-pair);
+  text-align: center;
+  font: 400 var(--type-service)/1.45 var(--body);
+}
+.lab-viewer__feedback p { margin:0; }
+.lab-viewer button {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: .3em .65em;
+  border: 1px solid rgba(255,255,255,.5);
+  border-radius: 0;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+.lab-viewer [hidden] { display:none; }
+.lab-viewer__close { justify-self:end; }
+.lab-viewer :is(.lab-viewer__close, .lab-viewer__controls button) { padding:0; aspect-ratio:1; }
+.lab-viewer__controls button { min-width:48px; min-height:48px; }
 .lab-viewer button > .icon { width:1.25rem; height:1.25rem; }
 .lab-viewer button:focus-visible { outline:2px solid var(--acid); outline-offset:3px; }
+@media (hover: hover) and (pointer: fine) {
+  .lab-viewer button:hover { border-color:var(--acid); color:var(--acid); }
+}
 /* The closed archive shows the completed part of the rehearsal scenario on
    the existing columns. Opening only reveals the four detailed stories. */
 [data-five-days] .calendar-past > summary.lab-past-summary {
