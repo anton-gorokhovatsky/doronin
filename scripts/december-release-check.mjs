@@ -90,7 +90,7 @@ async function checkRelease(browser, engine, { width, height, lang, enlarged }) 
     }
 
     await checkGallery(page, episode, () => shot("viewer"));
-    const story = await checkStory(episode, day);
+    const story = await checkStory(episode, day, lang);
     await revealResults(episode);
     await captureAt(episode.locator(".lab-day"), "current-day", phone ? 62 : 80);
     if (story) await captureAt(story, "story", phone ? 225 : 370);
@@ -115,7 +115,7 @@ async function checkRelease(browser, engine, { width, height, lang, enlarged }) 
       assert(previousDate < date, "The archive starts with an earlier day");
       if (previousDate !== day) {
         await checkGallery(page, archived);
-        await checkStory(archived, previousDate);
+        await checkStory(archived, previousDate, lang);
       }
       await revealResults(archived);
       await captureAt(archived.locator(".lab-day"), "archive", phone ? 62 : 80);
@@ -165,21 +165,22 @@ async function checkGallery(page, episode, capture) {
   }, { section, expected });
 }
 
-async function checkStory(episode, date) {
+async function checkStory(episode, date, lang) {
   const story = episode.locator(".lab-story");
   const edition = publishedEditions.find(edition => edition.date === date);
+  if (edition?.voice) {
+    assert(await episode.locator("[data-voice-toggle]").isVisible(), `${date}: the recording can be played`);
+  }
   if (edition?.story || edition?.voice || edition?.savedFirstStage) {
     assert(await story.isVisible(), `${date}: the prepared story or recording is visible`);
   }
   if (!(await story.count())) return null;
 
-  const voice = story.locator("[data-ride-voice]");
-  if (await voice.count()) {
-    assert(await voice.locator("[data-voice-toggle]").isVisible());
-  } else {
+  if (edition?.story || edition?.savedFirstStage) {
     assert(await story.locator(".lab-story__title").isVisible());
     const paragraphs = await story.locator(".lab-story__body > p").all();
     assert(paragraphs.length > 0);
+    if (edition.story) assert.equal(paragraphs.length, edition.story[lang].paragraphs.length);
     for (const paragraph of paragraphs) assert(await paragraph.isVisible() && (await paragraph.innerText()).trim());
   }
   return story;

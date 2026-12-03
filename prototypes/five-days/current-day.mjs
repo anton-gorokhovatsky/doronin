@@ -49,7 +49,7 @@ export function renderCurrentDay({lang, media, story, plan, mediaRoot}) {
 export function renderCurrentDaySection({
   lang, day, date, dateLabel, status, mediaLabel, items, mediaRoot, summary = '',
   storyTitle, storyLabel, storyBody, storyKicker, previousStory, source, storySource, published = false, archived = false,
-  rideResults = '', photoRow = false,
+  voiceBody, rideResults = '', photoRow = false,
 }) {
   const en = lang === 'en';
   const text = en ? {
@@ -74,8 +74,12 @@ export function renderCurrentDaySection({
   const storyTitleId = published ? `life-story-title${suffix}` : 'lab-story-title';
   const heading = storyTitle ? `<h3 class="lab-story__title" id="${storyTitleId}"${published ? ' data-author-copy' : ''}>${storyTitle}</h3>` : '';
   const storyName = heading ? `aria-labelledby="${storyTitleId}"` : `aria-label="${esc(storyLabel)}"`;
-  const story = storyBody && (heading || storyLabel)
-    ? `<aside class="lab-story" id="life-story-${day}" ${storyName}>${storyKicker ? `<p class="lab-story__kicker">${esc(storyKicker)}</p>` : ''}${heading}<div class="lab-story__body">${storyBody}${previousStory ? `<nav class="lab-footer" aria-label="${text.older}"><a href="${previousStory.href}" class="lab-previous"><span>${text.older}</span><strong>${icon('left')}${esc(previousStory.title)}</strong></a></nav>` : ''}</div></aside>` : '';
+  const voice = voiceBody && storyBody
+    ? `<div class="lab-voice" role="group" aria-label="${esc(storyLabel)}"><div class="lab-story__body">${voiceBody}</div></div>`
+    : '';
+  const storyContent = storyBody || voiceBody;
+  const story = storyContent && (heading || storyLabel)
+    ? `<aside class="lab-story" id="life-story-${day}" ${storyName}>${storyKicker ? `<p class="lab-story__kicker">${esc(storyKicker)}</p>` : ''}${heading}<div class="lab-story__body">${storyContent}${previousStory ? `<nav class="lab-footer" aria-label="${text.older}"><a href="${previousStory.href}" class="lab-previous"><span>${text.older}</span><strong>${icon('left')}${esc(previousStory.title)}</strong></a></nav>` : ''}</div></aside>` : '';
   const frames = items.map((item, index) => {
     const firstPreview = item.preview && !archived && index === 0;
     const loading = !firstPreview && (archived || item.preview) ? ' loading="lazy"' : '';
@@ -92,7 +96,7 @@ export function renderCurrentDaySection({
     <header class="lab-day"><h2 class="lab-day__date" id="${dayTitleId}"><time datetime="${date}">${dateLabel}</time>${status ? ` <span>· ${status}</span>` : ''}</h2></header>
     <div class="lab-scene"><div class="lab-media">${summary}<div class="lab-canvas" role="group" aria-label="${mediaLabel}">${frames}</div>
     <nav class="lab-controls" aria-label="${mediaLabel}"><span class="lab-count diary-media__position" aria-live="polite" aria-atomic="true"><strong>01</strong><span> / </span><span>${String(items.length).padStart(2,'0')}</span></span><div class="lab-arrows diary-media__controls"><button type="button" data-lab-prev aria-label="${text.prev}">${icon('left')}</button><button type="button" data-lab-next aria-label="${text.next}">${icon('right')}</button></div></nav>${photoRow ? '' : rideResults}</div>
-    ${story}${photoRow ? rideResults : ''}</div>
+    ${voice}${story}${photoRow ? rideResults : ''}</div>
     <dialog class="lab-viewer" aria-label="${viewer.name}">
       <button class="lab-viewer__close" type="button" data-lab-close aria-label="${viewer.close}" autofocus><svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 4 12 12M12 4 4 12"/></svg></button>
       <div class="lab-viewer__stage"><img alt=""></div>

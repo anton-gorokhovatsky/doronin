@@ -464,6 +464,7 @@ function bindPhotoViewer(dialog, frames, { reduced, loading, restore }) {
   };
 }
 
+let lastPlayedVoice;
 for (const voice of document.querySelectorAll('[data-ride-voice]')) {
   const audio = voice.querySelector('audio');
   const player = voice.querySelector('[data-voice-player]');
@@ -546,7 +547,11 @@ for (const voice of document.querySelectorAll('[data-ride-voice]')) {
   for (const event of ['durationchange', 'timeupdate', 'seeking', 'seeked', 'ended']) {
     audio.addEventListener(event, syncPosition);
   }
-  audio.addEventListener('play', syncButton);
+  audio.addEventListener('play', () => {
+    if (lastPlayedVoice !== audio) lastPlayedVoice?.pause();
+    lastPlayedVoice = audio;
+    syncButton();
+  });
   audio.addEventListener('pause', () => {
     syncButton();
     if (!loadFailed) showFeedback();

@@ -2125,7 +2125,7 @@ function renderRideSpeed(speedKmh, lang) {
   return `<span class="ride-speed">${formatProjectNumber(speedKmh, lang)} ${lang === "ru" ? "км/ч" : "km/h"}</span>`;
 }
 
-function renderRideVoice(l, voice, assetFolder, portrait) {
+function renderRideVoice(l, voice, assetFolder) {
   const ru = l.lang === "ru";
   const assetRoot = `${l.assetBase}assets/${assetFolder}/`;
   const cues = voice.paragraphs.flat().map(([start, end, russian, english]) => ({
@@ -2138,7 +2138,7 @@ function renderRideVoice(l, voice, assetFolder, portrait) {
     <div class="ride-voice__player" data-voice-player hidden>
       <div class="diary-media__controls">
         <button type="button" data-voice-toggle data-playing="false" aria-label="${ru ? "Воспроизвести запись" : "Play recording"}"
-          data-pause-label="${ru ? "Приостановить запись" : "Pause recording"}"><img class="ride-voice__portrait" src="${assetRoot}${portrait}" width="168" height="252" alt="" decoding="async" loading="lazy">${mediaIcons.toggle}</button>
+          data-pause-label="${ru ? "Приостановить запись" : "Pause recording"}"><img class="ride-voice__portrait" src="${l.assetBase}assets/${voice.portrait}" width="168" height="252" alt="" decoding="async" loading="lazy">${mediaIcons.toggle}</button>
       </div>
       <input class="ride-voice__seek" type="range" min="0" max="${voice.duration}" value="0" step="any" data-voice-seek
         aria-label="${ru ? "Позиция в записи" : "Position in recording"}" data-time-of="${ru ? "из" : "of"}">
@@ -2289,8 +2289,8 @@ function renderRaceDay(l, episode, archived = false) {
     mediaRoot: `${l.assetBase}assets/${episode.heroAssets}/`, items: episode.photos,
     published: true, archived, photoRow: episode.photoRow ?? true,
     storyTitle: saved?.storyTitle ?? (written && escapeAttribute(written.title)),
-    storyBody: voice ? renderRideVoice(l, voice, episode.heroAssets, voice.portrait)
-      : saved?.storyBody ?? written?.paragraphs.map(p => `<p data-author-copy>${escapeAttribute(p)}</p>`).join(""),
+    storyBody: saved?.storyBody ?? written?.paragraphs.map(p => `<p data-author-copy>${escapeAttribute(p)}</p>`).join(""),
+    voiceBody: voice && renderRideVoice(l, voice, episode.heroAssets),
     storyLabel: voice?.label[l.lang],
     storySource: story?.source,
     rideResults: renderRideResults(l, day, result, ride),
