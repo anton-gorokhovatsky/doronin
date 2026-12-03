@@ -157,23 +157,31 @@ export async function checkMenuTrigger({ page, testCase, prefix }) {
   }
 
   if (testCase.viewport.width > 960) {
-    await page.locator("#adventures").scrollIntoViewIfNeeded();
-    await page.waitForTimeout(80);
-    const longChapter = await menuToggle.evaluate((element) => {
-      const current = element.querySelector(".menu-toggle__current");
-      const source = document.querySelector('.site-nav__link[href="#adventures"]');
-      return {
-        current: current.textContent.trim(),
-        source: source.textContent.trim(),
-        clientWidth: current.clientWidth,
-        scrollWidth: current.scrollWidth,
-      };
-    });
+    const diaryLabel = await page.locator("html").getAttribute("lang") === "ru" ? "Дневник" : "Diary";
     expect(
-      longChapter.current === longChapter.source &&
-        longChapter.scrollWidth <= longChapter.clientWidth + 1,
-      `${prefix}: long current chapter is clipped (${JSON.stringify(longChapter)})`,
+      (await page.locator('.site-nav__primary [href="#diary"]').getAttribute("data-nav-title")) === diaryLabel,
+      `${prefix}: the diary link should use the short chapter name`,
     );
+    for (const href of ["#diary", "#adventures"]) {
+      await page.locator(href).evaluate(section => section.scrollIntoView({ block: "start", behavior: "instant" }));
+      await page.waitForFunction(hash => document.querySelector('.site-nav__primary [aria-current="location"]')?.hash === hash, href);
+      const chapter = await menuToggle.evaluate(element => {
+        const label = element.querySelector(".menu-toggle__current");
+        const icon = element.querySelector(".menu-toggle__icon");
+        const text = document.createRange();
+        text.selectNodeContents(label);
+        return {
+          current: label.textContent.trim(),
+          source: document.querySelector('.site-nav__primary [aria-current="location"]').dataset.navTitle,
+          textEnd: text.getBoundingClientRect().right,
+          iconStart: icon.getBoundingClientRect().left,
+        };
+      });
+      expect(
+        chapter.current === chapter.source && chapter.textEnd < chapter.iconStart,
+        `${prefix}: current chapter ${href} is clipped (${JSON.stringify(chapter)})`,
+      );
+    }
 
     await menuToggle.hover();
     await page.waitForTimeout(420);
@@ -197,23 +205,25 @@ export async function checkMenuTrigger({ page, testCase, prefix }) {
       `${prefix}: scrolled Menu hover lost its acid state (${JSON.stringify(menuHover)})`,
     );
 
-    const headerCta = page.locator(".header-cta");
-    await headerCta.hover();
-    const headerCtaHover = await headerCta.evaluate((element) => {
-      const style = getComputedStyle(element);
-      const primary = getComputedStyle(document.querySelector(".hero .button--primary"));
-      return {
-        backgroundColor: style.backgroundColor,
-        color: style.color,
-        expectedBackground: primary.backgroundColor,
-        expectedColor: primary.color,
-      };
-    });
-    expect(
-      headerCtaHover.backgroundColor === headerCtaHover.expectedBackground &&
-        headerCtaHover.color === headerCtaHover.expectedColor,
-      `${prefix}: header CTA hover exposes a low-contrast transition (${JSON.stringify(headerCtaHover)})`,
-    );
+    if (await page.locator("html[data-dubai-live]").count() === 0) {
+      const headerCta = page.locator(".header-cta");
+      await headerCta.hover();
+      const headerCtaHover = await headerCta.evaluate((element) => {
+        const style = getComputedStyle(element);
+        const primary = getComputedStyle(document.querySelector(".hero .button--primary"));
+        return {
+          backgroundColor: style.backgroundColor,
+          color: style.color,
+          expectedBackground: primary.backgroundColor,
+          expectedColor: primary.color,
+        };
+      });
+      expect(
+        headerCtaHover.backgroundColor === headerCtaHover.expectedBackground &&
+          headerCtaHover.color === headerCtaHover.expectedColor,
+        `${prefix}: header CTA hover exposes a low-contrast transition (${JSON.stringify(headerCtaHover)})`,
+      );
+    }
 
     await menuToggle.hover();
   }

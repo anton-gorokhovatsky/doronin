@@ -2349,7 +2349,6 @@ function renderSecondDayEpisode(l, episode, archived = false) {
     lang: l.lang, day, date, dateLabel: formatCalendarDate(date, l.lang),
     mediaLabel: ru ? "Фотографии второго дня" : "Photos from day two",
     mediaRoot: `${l.assetBase}assets/${episode.heroAssets}/`, published: true, archived,
-    storyKicker: "",
     storyLabel: ru ? "Запись Виктора после заезда" : "Victor’s recording after the ride",
     storyBody: renderRideVoice(l, secondDayVoice, episode.heroAssets, "victor-7166.webp"),
     rideResults: renderRideResults(l, day, secondDayRide), photoRow: true, source: episode.result?.source.url,
@@ -2476,16 +2475,13 @@ function renderPage(l) {
     segment => segment.startDate <= openingDay.date && segment.endDate >= openingDay.date,
   );
   const diaryIsPreparation = openingStage && l.diary.entries.every(entry => entry.date < projectPlan.period.startDate);
-  const navigation = diaryIsPreparation
-    ? l.nav.map(([href, label]) => [href, href === "#diary" ? l.hero.secondaryCta : label])
-    : l.nav;
   const menuPreviews = openingDay ? {
     ...navigationPreviews,
     "#top": openingDay.heroImage
       ? { file: openingDay.heroImage.file, position: "55% 60%" }
       : { file: `${openingDay.heroAssets}/hero-poster.jpg`, position: "42% 26%", mobilePosition: "36% 50%" },
   } : navigationPreviews;
-  const initialNavPreview = menuPreviews[navigation[0][0]];
+  const initialNavPreview = menuPreviews[l.nav[0][0]];
   const storyAction = latestRaceDay && {
     href: `#${raceDayId(latestRaceDay)}`,
     label: currentRaceDay ? l.hero.stageStoryLabel : l.hero.datedStoryLabel(formatCalendarDate(latestRaceDay.date, l.lang)),
@@ -2619,7 +2615,7 @@ function renderPage(l) {
           </div>
           <div class="site-nav__navigation">
             <div class="site-nav__primary">
-              ${renderNav(navigation, { track: true, assetBase: l.assetBase, previews: menuPreviews })}
+              ${renderNav(l.nav, { track: true, assetBase: l.assetBase, previews: menuPreviews })}
             </div>
             ${renderMenuSettings(l)}
           </div>
@@ -3025,7 +3021,7 @@ function renderPage(l) {
     <div class="site-footer__directory">
       <nav class="site-footer__nav" aria-label="${l.footer.navLabel}">
         <p>${l.footer.navLabel}</p>
-        ${renderNav(navigation)}
+        ${renderNav(l.nav)}
       </nav>
 
       <div class="site-footer__utility">

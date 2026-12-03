@@ -36,6 +36,7 @@ export function renderCurrentDay({lang, media, story, plan, mediaRoot}) {
       lang, day: '05', date: '2026-12-05', dateLabel: en ? 'December 5' : '5 декабря',
       mediaLabel: en ? 'Photos and video from the stage' : 'Фото и видео текущего этапа',
       items: media.items, mediaRoot, summary: currentCopy,
+      storyKicker: en ? 'From Victor’s life' : 'Из жизни Виктора',
       storyTitle: esc(story[lang].title),
       storyBody: story[lang].paragraphs.map(p => `<p>${esc(p)}</p>`).join(''),
       previousStory: {href: '#life-story-04', title: en ? 'The Stage on the Back of a KamAZ' : 'Сцена в кузове КамАЗа'},
@@ -52,22 +53,21 @@ export function renderCurrentDaySection({
 }) {
   const en = lang === 'en';
   const text = en ? {
-    remembered: 'From Victor’s life', prev: 'Previous material', next: 'Next material',
+    prev: 'Previous material', next: 'Next material',
     select: 'Show material', open: 'Open photograph', older: 'Previous story', close: 'Close photograph',
     failed: 'This material could not be loaded', retry: 'Try again', loading: 'Loading…',
   } : {
-    remembered: 'Из жизни Виктора', prev: 'Предыдущий материал', next: 'Следующий материал',
+    prev: 'Предыдущий материал', next: 'Следующий материал',
     select: 'Показать материал', open: 'Открыть фотографию', older: 'Предыдущая история', close: 'Закрыть фотографию',
     failed: 'Материал не загрузился', retry: 'Повторить загрузку', loading: 'Загружаем…',
   };
   const suffix = published && day !== "01" ? `-${day}` : "";
   const dayTitleId = `lab-day-title${suffix}`;
   const storyTitleId = published ? `life-story-title${suffix}` : 'lab-story-title';
-  const kicker = storyKicker ?? text.remembered;
   const heading = storyTitle ? `<h3 class="lab-story__title" id="${storyTitleId}"${published ? ' data-author-copy' : ''}>${storyTitle}</h3>` : '';
   const storyName = heading ? `aria-labelledby="${storyTitleId}"` : `aria-label="${esc(storyLabel)}"`;
   const story = storyBody && (heading || storyLabel)
-    ? `<aside class="lab-story" id="life-story-${day}" ${storyName}>${kicker ? `<p class="lab-story__kicker">${esc(kicker)}</p>` : ''}${heading}<div class="lab-story__body">${storyBody}${previousStory ? `<nav class="lab-footer" aria-label="${text.older}"><a href="${previousStory.href}" class="lab-previous"><span>${text.older}</span><strong>${icon('left')}${esc(previousStory.title)}</strong></a></nav>` : ''}</div></aside>` : '';
+    ? `<aside class="lab-story" id="life-story-${day}" ${storyName}>${storyKicker ? `<p class="lab-story__kicker">${esc(storyKicker)}</p>` : ''}${heading}<div class="lab-story__body">${storyBody}${previousStory ? `<nav class="lab-footer" aria-label="${text.older}"><a href="${previousStory.href}" class="lab-previous"><span>${text.older}</span><strong>${icon('left')}${esc(previousStory.title)}</strong></a></nav>` : ''}</div></aside>` : '';
   const frames = items.map((item, index) => {
     const firstPreview = item.preview && !archived && index === 0;
     const loading = !firstPreview && (archived || item.preview) ? ' loading="lazy"' : '';
