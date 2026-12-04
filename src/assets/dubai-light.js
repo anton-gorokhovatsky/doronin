@@ -185,7 +185,7 @@ function initDubaiLight() {
   }
   const precipitationAmount = new Intl.NumberFormat(lang === 'ru' ? 'ru-RU' : 'en-US', { maximumFractionDigits: 2 });
   const precipitationFormat = precipitation => {
-    if (precipitation?.amountMm == null) return precipitation?.isRain ? words.rain : '—';
+    if (!(precipitation?.amountMm > 0)) return precipitation?.isRain ? words.rain : '';
     const amount = `${precipitationAmount.format(precipitation.amountMm)} ${words.precipitationUnit}`;
     return precipitation.isRain ? `${words.rain} · ${amount}` : amount;
   };
@@ -293,7 +293,9 @@ function initDubaiLight() {
       period.querySelector('[data-outlook-feels]').textContent = temperatureFormat(reading?.feelsLike);
       period.querySelector('[data-outlook-wind]').textContent = windFormat(reading);
       period.querySelector('[data-outlook-humidity]').textContent = reading?.humidity == null ? '—' : `${Math.round(reading.humidity)}%`;
-      period.querySelector('[data-outlook-precipitation]').textContent = precipitationFormat(reading?.precipitation);
+      const precipitation = period.querySelector('[data-outlook-precipitation]');
+      precipitation.textContent = precipitationFormat(reading?.precipitation);
+      precipitation.closest('dl > div').hidden = !precipitation.textContent;
     });
     const issuedAt = forecastSeries(forecast, Date.now())?.issuedAt;
     widget.querySelector('[data-outlook-issued]').textContent = issuedAt && (available || weather) ? `${words.updated} ${issuedFormat.format(new Date(issuedAt))}` : '';

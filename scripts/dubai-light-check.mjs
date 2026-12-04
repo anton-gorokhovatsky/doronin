@@ -213,10 +213,9 @@ try {
           assert(await slider.isDisabled());
           assert.deepEqual(await page.locator('[data-outlook-time]').allTextContents(), ['15:00', '17:00', '19:00']);
           assert.deepEqual(await page.locator('[data-outlook-humidity]').allTextContents(), ['65%', '70%', '75%']);
-          const precipitation = page.locator('[data-outlook-precipitation]');
+          const precipitation = page.locator('[data-outlook-precipitation]:visible');
           const rainText = locale === 'ru' ? 'Дождь · 1,2 мм' : 'Rain · 1.2 mm';
-          const dryText = locale === 'ru' ? '0 мм' : '0 mm';
-          assert.deepEqual(await precipitation.allTextContents(), [rainText, dryText, '—']);
+          assert.deepEqual(await precipitation.allTextContents(), [rainText]);
           assert((await page.locator('[data-dubai-source]').textContent()).endsWith(rainText));
           assert.equal(await page.locator('[data-outlook-list]').getAttribute('aria-hidden'), 'false');
           await page.locator('button[data-dubai-mode="preview"]').click();
@@ -276,6 +275,7 @@ try {
             assert.equal(await page.locator('[data-dubai-clock]').textContent(), '14:00');
             assert((await page.locator('[data-dubai-source]').innerText()).includes('14:00'));
             assert(!(await page.locator('[data-dubai-source]').textContent()).includes(rainText));
+            assert.equal(await precipitation.count(), 0, 'A change of hour removes the former precipitation row');
             assert.equal(weatherRequests, 1, 'No request before the provider expiry');
             await page.clock.setFixedTime(new Date(now));
           }
@@ -286,7 +286,7 @@ try {
           assert.equal(await widget.getAttribute('data-weather'), 'preview');
           assert(await forecastSource.isVisible(), 'The dated forecast and its attribution remain available while previewing December sunlight');
           assert.deepEqual(await page.locator('[data-outlook-air]').allTextContents(), ['+40°', '+39°', '+38°']);
-          assert.deepEqual(await precipitation.allTextContents(), [rainText, dryText, '—']);
+          assert.deepEqual(await precipitation.allTextContents(), [rainText]);
           assert(!(await page.locator('[data-dubai-source]').textContent()).includes(rainText));
           await page.locator('.menu-toggle').click();
           const menuWeather = page.locator('[data-menu-weather]');

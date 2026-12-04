@@ -3052,7 +3052,7 @@ function renderWeatherOutlook(l) {
             <span class="dubai-forecast__temperature"><span class="sr-only">${labels.air}</span><strong data-outlook-air>…</strong></span>
           </div>
           <dl class="dubai-forecast__metrics">
-            ${Object.entries(reserves).map(([key, reserve]) => `<div><dt>${labels[key]}</dt><dd><span data-outlook-${key}>…</span><span class="dubai-forecast__reserve" aria-hidden="true">${reserve}</span></dd></div>`).join('')}
+            ${Object.entries(reserves).map(([key, reserve]) => `<div${key === 'precipitation' ? ' hidden' : ''}><dt>${labels[key]}</dt><dd><span data-outlook-${key}>…</span><span class="dubai-forecast__reserve" aria-hidden="true">${reserve}</span></dd></div>`).join('')}
           </dl>
         </li>`).join('')}
       </ol>
