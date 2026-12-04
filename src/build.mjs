@@ -2287,6 +2287,7 @@ function renderRaceDay(l, episode, archived = false) {
     lang: l.lang, day, date, dateLabel,
     mediaLabel: episode.mediaLabel?.[l.lang] ?? (l.lang === "ru" ? `Материалы за ${dateLabel}` : `Media for ${dateLabel}`),
     mediaRoot: `${l.assetBase}assets/${episode.heroAssets}/`, items: episode.photos,
+    videoThumbnailIcon: mediaIcons.play,
     published: true, archived, photoRow: episode.photoRow ?? true,
     storyTitle: saved?.storyTitle ?? (written && escapeAttribute(written.title)),
     storyBody: saved?.storyBody ?? written?.paragraphs.map(p => `<p data-author-copy>${escapeAttribute(p)}</p>`).join(""),

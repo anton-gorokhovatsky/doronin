@@ -307,6 +307,13 @@ for (const section of document.querySelectorAll('[data-current-day]')) {
 
   for(const frame of frames){
     const media=frame.querySelector('video,img');
+    const defaultTrack=media.querySelector('track[default]')?.track;
+    if(defaultTrack){
+      // Some mobile players leave a default caption track off on first playback.
+      media.addEventListener('play',()=>{
+        if(defaultTrack.mode==='disabled')defaultTrack.mode='showing';
+      },{once:true});
+    }
     const error=frame.querySelector('.lab-error');
     const retry=frame.querySelector('[data-retry]');
     const failed=()=>{error.hidden=false;error.querySelector('p').textContent=config.text.failed;retry.disabled=false;};

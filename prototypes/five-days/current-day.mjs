@@ -49,16 +49,16 @@ export function renderCurrentDay({lang, media, story, plan, mediaRoot}) {
 export function renderCurrentDaySection({
   lang, day, date, dateLabel, status, mediaLabel, items, mediaRoot, summary = '',
   storyTitle, storyLabel, storyBody, storyKicker, previousStory, source, storySource, published = false, archived = false,
-  voiceBody, rideResults = '', photoRow = false,
+  voiceBody, rideResults = '', photoRow = false, videoThumbnailIcon = '',
 }) {
   const en = lang === 'en';
   const text = en ? {
     prev: 'Previous material', next: 'Next material',
-    select: 'Show material', open: 'Open photograph', older: 'Previous story',
+    select: 'Show material', selectVideo: 'Open video', open: 'Open photograph', older: 'Previous story', captions: 'English captions',
     failed: 'This material could not be loaded', retry: 'Try again', loading: 'Loading…',
   } : {
     prev: 'Предыдущий материал', next: 'Следующий материал',
-    select: 'Показать материал', open: 'Открыть фотографию', older: 'Предыдущая история',
+    select: 'Показать материал', selectVideo: 'Открыть видео', open: 'Открыть фотографию', older: 'Предыдущая история', captions: 'Русские субтитры',
     failed: 'Материал не загрузился', retry: 'Повторить загрузку', loading: 'Загружаем…',
   };
   const viewer = en ? {
@@ -84,11 +84,15 @@ export function renderCurrentDaySection({
     const firstPreview = item.preview && !archived && index === 0;
     const loading = !firstPreview && (archived || item.preview) ? ' loading="lazy"' : '';
     const priority = firstPreview ? ' fetchpriority="high"' : '';
+    const captions = item.captions?.[lang];
+    const track = captions ? `<track kind="captions" src="${mediaRoot + captions}" srclang="${lang}" label="${text.captions}" default>` : '';
+    const videoThumbnail = item.kind === 'video' && videoThumbnailIcon;
+    const selectLabel = videoThumbnail ? `${text.selectVideo} ${index+1}: ${esc(item[lang])}` : `${text.select} ${index+1}`;
     return `<figure class="lab-frame" data-lab-index="${index}" data-ratio="${item.width/item.height}" data-kind="${item.kind}">
     ${item.kind === 'video'
-      ? `<video controls playsinline preload="metadata" poster="${mediaRoot+item.poster}" width="${item.width}" height="${item.height}" aria-label="${esc(item[lang])}"><source src="${mediaRoot+item.file}" type="video/mp4"></video>`
+      ? `<video controls playsinline preload="metadata" poster="${mediaRoot+item.poster}" width="${item.width}" height="${item.height}" aria-label="${esc(item[lang])}"><source src="${mediaRoot+item.file}" type="video/mp4">${track}</video>`
       : `<a class="lab-photo" href="${mediaRoot+item.file}" aria-label="${text.open} ${index+1}: ${esc(item[lang])}"><img src="${mediaRoot+(item.preview ?? item.file)}" width="${item.width}" height="${item.height}" alt="${esc(item[lang])}" decoding="async"${loading}${priority}></a>`}
-    <button class="lab-select" type="button" data-select="${index}" aria-label="${text.select} ${index+1}"><span>${String(index+1).padStart(2,'0')}</span></button>
+    <button class="lab-select" type="button" data-select="${index}" aria-label="${selectLabel}"><span${videoThumbnail ? ' class="lab-select__video-icon"' : ''}>${videoThumbnail || String(index+1).padStart(2,'0')}</span></button>
     <div class="lab-error" hidden><p>${text.failed}</p><button type="button" data-retry>${text.retry}</button></div>
     </figure>`;
   }).join('');

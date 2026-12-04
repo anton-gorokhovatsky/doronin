@@ -31,6 +31,24 @@
 .lab-count { flex:none; }
 .lab-arrows { display:flex; flex:none; gap:var(--space-pair); margin-inline-start:auto; }
 .lab-episode svg { display:block; flex:none; width:1.1em; height:1.1em; fill:none; stroke:currentColor; stroke-width:1.5; stroke-linecap:square; stroke-linejoin:miter; }
+.lab-select .lab-select__video-icon {
+  inset: auto 0 0 auto;
+  inline-size: min(1.625rem, 100%);
+  block-size: 1.625rem;
+  min-inline-size: 0;
+  min-block-size: 0;
+  padding: .36rem;
+  opacity: 1;
+  background: var(--acid);
+  color: var(--ink-deep);
+}
+.lab-select__video-icon .media-play-icon {
+  inline-size: 100%;
+  block-size: 100%;
+  fill: currentColor;
+  stroke: none;
+  translate: 1px 0;
+}
 .lab-story { min-width:0; }
 .lab-story__kicker { margin:0 0 var(--space-pair); font:400 var(--type-service)/1.5 var(--body); color:var(--text-editorial-muted); }
 .lab-story__title { margin:0 0 var(--space-stack); font:600 clamp(1.25rem,1.1rem + .45vw,1.625rem)/1.25 var(--body); text-wrap:balance; }
