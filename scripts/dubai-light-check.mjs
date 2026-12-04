@@ -27,17 +27,25 @@ for (const date of ['2026-09-19', '2026-12-01', '2026-12-31']) {
   }
 }
 const now = Date.parse('2026-09-12T09:00:00Z');
-const forecastAt = (time, details = {}) => ({
+const forecastAt = (time, details = {}, nextHour) => ({
   time: new Date(time).toISOString(),
-  data: { instant: { details: { cloud_area_fraction: 80, wind_speed: 4, wind_from_direction: 270, air_temperature: 42, apparent_air_temperature: 46, relative_humidity: 75, ultraviolet_index_clear_sky: 6.3, ...details } } },
+  data: {
+    instant: { details: { cloud_area_fraction: 80, wind_speed: 4, wind_from_direction: 270, air_temperature: 42, apparent_air_temperature: 46, relative_humidity: 75, ultraviolet_index_clear_sky: 6.3, ...details } },
+    next_1_hours: nextHour,
+  },
 });
+const nextHour = (symbol, amount) => ({ summary: { symbol_code: symbol }, details: { precipitation_amount: amount } });
+const rain = nextHour('lightrainshowers_day', 1.2);
+const noRain = nextHour('partlycloudy_day', 0);
 const fresh = { properties: {
   meta: { updated_at: new Date(now - 3600000).toISOString() },
   timeseries: [forecastAt(now), forecastAt(now + 3600000, { cloud_area_fraction: 10 })],
 } };
 const outlook = { properties: { ...fresh.properties, timeseries: [
-  ...fresh.properties.timeseries,
-  ...[2, 4, 6].map((hour, index) => forecastAt(now + hour * 3600000, { air_temperature: 40 - index, apparent_air_temperature: 44 - index, relative_humidity: 65 + index * 5 })),
+  forecastAt(now, {}, rain), fresh.properties.timeseries[1],
+  ...[2, 4, 6].map((hour, index) => forecastAt(now + hour * 3600000, {
+    air_temperature: 40 - index, apparent_air_temperature: 44 - index, relative_humidity: 65 + index * 5,
+  }, [rain, noRain][index])),
 ] } };
 assert(readWeather(fresh, now));
 assert.equal(readWeather(fresh, now + 151 * 60000), null);
@@ -61,6 +69,28 @@ const humid = lightPalette('2026-09-12', 720, { ...clearHot, humidity: 90 });
 const dry = lightPalette('2026-09-12', 720, { ...clearHot, humidity: 30 });
 assert(humid.diffusion > dry.diffusion && humid.mediaContrast < dry.mediaContrast);
 assert.equal(humid.dustOpacity, dry.dustOpacity, 'Humidity does not manufacture dust');
+const humidWeather = { relative_humidity: 95 };
+const rainReading = readWeather(withSeries([forecastAt(now, humidWeather, rain)]), now + 30 * 60000);
+const dryReading = readWeather(withSeries([forecastAt(now, humidWeather, noRain)]), now);
+assert.deepEqual(rainReading.precipitation, { amountMm: 1.2, isRain: true });
+assert.deepEqual(dryReading.precipitation, { amountMm: 0, isRain: false });
+const lightAtNoon = reading => lightPalette('2026-09-12', 720, reading);
+const wetLight = lightAtNoon(rainReading);
+const dryLight = lightAtNoon(dryReading);
+assert(wetLight.strength < dryLight.strength && wetLight.diffusion > dryLight.diffusion && wetLight.mediaContrast < dryLight.mediaContrast,
+  'Rain contributes to existing light softness even when humidity is already high');
+assert.equal(wetLight.dustOpacity, dryLight.dustOpacity);
+assert.deepEqual(wetLight.beam, dryLight.beam);
+assert.equal(readWeather(withSeries([forecastAt(now, {}, rain)]), now + 65 * 60000).precipitation, null, 'The rain interval expires before the general reading');
+for (const [hour, expected] of [
+  [nextHour('snow', 1.2), { amountMm: 1.2, isRain: false }],
+  [nextHour('rain', 0), { amountMm: 0, isRain: false }],
+  [nextHour('rain', -1), { amountMm: null, isRain: true }],
+]) {
+  const reading = readWeather(withSeries([forecastAt(now, humidWeather, hour)]), now);
+  assert.deepEqual(reading.precipitation, expected);
+  assert.deepEqual(lightAtNoon(reading), dryLight, 'Only a positive hourly rain amount affects the light');
+}
 assert.deepEqual(readOutlook(outlook, now + 59 * 60000).map(period => period.reading.temperature), [40, 39, 38], 'Forecast slots use civil hours');
 const missing = readOutlook(withSeries([forecastAt(now + 2 * 3600000), forecastAt(now + 3 * 3600000), forecastAt(now + 6 * 3600000, { relative_humidity: null })]), now);
 assert.equal(missing[1].reading, null, 'Do not interpolate a missing forecast hour');
@@ -183,6 +213,11 @@ try {
           assert(await slider.isDisabled());
           assert.deepEqual(await page.locator('[data-outlook-time]').allTextContents(), ['15:00', '17:00', '19:00']);
           assert.deepEqual(await page.locator('[data-outlook-humidity]').allTextContents(), ['65%', '70%', '75%']);
+          const precipitation = page.locator('[data-outlook-precipitation]');
+          const rainText = locale === 'ru' ? 'Дождь · 1,2 мм' : 'Rain · 1.2 mm';
+          const dryText = locale === 'ru' ? '0 мм' : '0 mm';
+          assert.deepEqual(await precipitation.allTextContents(), [rainText, dryText, '—']);
+          assert((await page.locator('[data-dubai-source]').textContent()).endsWith(rainText));
           assert.equal(await page.locator('[data-outlook-list]').getAttribute('aria-hidden'), 'false');
           await page.locator('button[data-dubai-mode="preview"]').click();
           if (spec.text) await page.waitForFunction(() => document.documentElement.classList.contains('text-enlarged'));
@@ -240,6 +275,7 @@ try {
             await page.locator('button[data-dubai-mode="current"]').click();
             assert.equal(await page.locator('[data-dubai-clock]').textContent(), '14:00');
             assert((await page.locator('[data-dubai-source]').innerText()).includes('14:00'));
+            assert(!(await page.locator('[data-dubai-source]').textContent()).includes(rainText));
             assert.equal(weatherRequests, 1, 'No request before the provider expiry');
             await page.clock.setFixedTime(new Date(now));
           }
@@ -250,6 +286,8 @@ try {
           assert.equal(await widget.getAttribute('data-weather'), 'preview');
           assert(await forecastSource.isVisible(), 'The dated forecast and its attribution remain available while previewing December sunlight');
           assert.deepEqual(await page.locator('[data-outlook-air]').allTextContents(), ['+40°', '+39°', '+38°']);
+          assert.deepEqual(await precipitation.allTextContents(), [rainText, dryText, '—']);
+          assert(!(await page.locator('[data-dubai-source]').textContent()).includes(rainText));
           await page.locator('.menu-toggle').click();
           const menuWeather = page.locator('[data-menu-weather]');
           await menuWeather.waitFor({ state: 'visible' });
@@ -257,6 +295,9 @@ try {
           assert.equal(await page.locator('[data-menu-weather-air]').innerText(), '+42°');
           assert(await page.locator('[data-menu-weather-heat]').isVisible());
           assert.equal(await page.locator('[data-menu-weather-feels-value]').innerText(), '+46°');
+          const menuRain = menuWeather.locator('[data-menu-weather-precipitation]');
+          assert(await menuRain.isVisible());
+          assert.equal(await menuRain.locator('dd').textContent(), rainText);
           assert.equal(await page.locator('html').getAttribute('data-dubai-mode'), 'preview', 'Today’s menu forecast does not switch the December preview');
           await menuWeather.scrollIntoViewIfNeeded();
           assert(!(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)));
@@ -303,7 +344,7 @@ try {
           if (failure === 'truncated') return route.fulfill({ contentType: 'application/json', body: '{"properties":{"meta":' });
           return route.fulfill({ json: failure === 'storage' ? fresh : withSeries([forecastAt(now - 7200000)]) });
         });
-        const backup = failure === 'truncated' ? fresh : withSeries([forecastAt(now - 7200000)]);
+        const backup = failure === 'truncated' ? withSeries([forecastAt(now, {}, rain)]) : withSeries([forecastAt(now - 7200000)]);
         await page.route('**/dubai-weather.json', route => route.fulfill({ json: { version: 1, forecast: backup } }));
         const available = failure === 'storage' || failure === 'truncated';
         // Reproduce a stalled third-party script without contacting the network.
@@ -333,6 +374,7 @@ try {
         await page.locator('.menu-toggle').click();
         await page.locator('[data-menu-weather]').waitFor({ state: 'visible' });
         assert.equal(await page.locator('[data-menu-weather-readings]').isVisible(), available);
+        assert.equal(await page.locator('[data-menu-weather-precipitation]').isVisible(), failure === 'truncated');
         await page.close();
       }
       await checkDustRefresh(browser);

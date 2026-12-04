@@ -33,7 +33,9 @@ export function lightPalette(date, minutes, weather = null, dust = null) {
   const uv = clamp((weather?.uvClearSky ?? 0) / 11) * (1 - clouds * 0.8);
   const heat = weather?.temperature == null ? 0 : clamp((weather.temperature - 35) / 10);
   // A restrained art-direction adjustment, not a visibility or fog estimate.
-  const moisture = weather?.humidity == null ? 0 : clamp((weather.humidity - 55) / 35);
+  const humidAir = weather?.humidity == null ? 0 : clamp((weather.humidity - 55) / 35);
+  const rain = weather?.precipitation?.isRain ? clamp((weather.precipitation.amountMm ?? 0) / 4) : 0;
+  const moisture = humidAir + rain;
   const haze = dust ? clamp((dust.opticalDepth - 0.05) / 0.75) : 0;
   colors.beam = colors.beam.map(value => Math.round(mix(value, 255, uv * 0.25 + heat * 0.12)));
   const strength = mix(from.strength, to.strength, amount) * (1 - clouds * 0.62) * (1 + uv * 0.14) * (1 - moisture * 0.06);
@@ -75,8 +77,10 @@ export function readDust(payload, now = Date.now()) {
   return point && now - Date.parse(point.time) < 180 * 60000 ? { ...point, issuedAt } : null;
 }
 
+const HOUR = 3600000;
 const WEATHER_AGE = 90 * 60000;
-const FORECAST_AGE = 18 * 3600000;
+const FORECAST_AGE = 18 * HOUR;
+const RAIN_SYMBOL = /^(?:light|heavy)?rain(?:showers)?(?:andthunder)?(?:_(?:day|night|polartwilight))?$/u;
 function forecastSeries(payload, now) {
   const issuedAt = Date.parse(payload?.properties?.meta?.updated_at);
   const series = payload?.properties?.timeseries;
@@ -84,11 +88,16 @@ function forecastSeries(payload, now) {
   return { issuedAt, series };
 }
 
-function weatherPoint(point, issuedAt) {
+function weatherPoint(point, issuedAt, now) {
   const timestamp = Date.parse(point?.time);
   const current = point?.data?.instant?.details;
   if (!Number.isFinite(timestamp) || !current) return null;
   const value = (key, minimum, maximum) => Number.isFinite(current[key]) && current[key] >= minimum && current[key] <= maximum ? current[key] : null;
+  // The precipitation total belongs to the hour beginning at this timestamp.
+  const nextHour = now < timestamp + HOUR ? point.data.next_1_hours : null;
+  const amount = nextHour?.details?.precipitation_amount;
+  const amountMm = Number.isFinite(amount) && amount >= 0 ? amount : null;
+  const symbol = nextHour?.summary?.symbol_code;
   return {
     timestamp, issuedAt,
     cloudCover: value('cloud_area_fraction', 0, 100),
@@ -98,6 +107,7 @@ function weatherPoint(point, issuedAt) {
     feelsLike: value('apparent_air_temperature', -100, 90),
     humidity: value('relative_humidity', 0, 100),
     uvClearSky: value('ultraviolet_index_clear_sky', 0, 30),
+    precipitation: nextHour ? { amountMm, isRain: amountMm !== 0 && typeof symbol === 'string' && RAIN_SYMBOL.test(symbol) } : null,
   };
 }
 
@@ -111,18 +121,18 @@ export function readWeather(payload, now = Date.now()) {
   }, null);
   if (!point) return null;
   const timestamp = Date.parse(point.time);
-  const weather = weatherPoint(point, issuedAt);
+  const weather = weatherPoint(point, issuedAt, now);
   return now - timestamp <= WEATHER_AGE && weather && ['cloudCover', 'windSpeed', 'windDirection'].every(key => weather[key] !== null) ? weather : null;
 }
 
 export function readOutlook(payload, now = Date.now()) {
   const forecast = forecastSeries(payload, now);
-  const hour = Math.floor(now / 3600000) * 3600000;
+  const hour = Math.floor(now / HOUR) * HOUR;
   // Fixed civil hours: no interpolation across gaps in the provider's forecast.
   return [2, 4, 6].map(offset => {
-    const timestamp = hour + offset * 3600000;
+    const timestamp = hour + offset * HOUR;
     const matches = forecast?.series.filter(point => Date.parse(point?.time) === timestamp) || [];
-    const reading = matches.length === 1 ? weatherPoint(matches[0], forecast.issuedAt) : null;
+    const reading = matches.length === 1 ? weatherPoint(matches[0], forecast.issuedAt, now) : null;
     return { timestamp, reading: reading && reading.temperature !== null ? reading : null };
   });
 }
@@ -147,7 +157,7 @@ function initDubaiLight() {
     loading: 'Солнечный свет · уточняем погоду', fallback: 'Солнечный свет · погода недоступна',
     weather: 'Прогноз на', sunrise: 'Восход', sunsetLabel: 'Закат',
     forecastLoading: 'Уточняем прогноз', forecastUnavailable: 'Прогноз недоступен', windUnit: 'м/с',
-    heat: 'Жара',
+    heat: 'Жара', rain: 'Дождь', precipitationUnit: 'мм',
     today: 'Сегодня', tomorrow: 'Завтра', updated: 'Обновлён',
     outlookMissing: 'Нет прогноза', outlookLoading: 'Уточняем прогноз на ближайшие часы',
     outlookUnavailable: 'Прогноз на ближайшие часы недоступен',
@@ -160,7 +170,7 @@ function initDubaiLight() {
     loading: 'Sunlight · checking the weather', fallback: 'Sunlight · weather unavailable',
     weather: 'Forecast for', sunrise: 'Sunrise', sunsetLabel: 'Sunset',
     forecastLoading: 'Checking the forecast', forecastUnavailable: 'Forecast unavailable', windUnit: 'm/s',
-    heat: 'Heat',
+    heat: 'Heat', rain: 'Rain', precipitationUnit: 'mm',
     today: 'Today', tomorrow: 'Tomorrow', updated: 'Updated',
     outlookMissing: 'Unavailable', outlookLoading: 'Checking the next few hours',
     outlookUnavailable: 'The forecast for the next few hours is unavailable',
@@ -173,6 +183,13 @@ function initDubaiLight() {
   for (const key of Object.keys(words)) {
     if (typeof words[key] === 'string') words[key] = words[key].replace(shortWord, '$1\u00a0');
   }
+  const precipitationAmount = new Intl.NumberFormat(lang === 'ru' ? 'ru-RU' : 'en-US', { maximumFractionDigits: 2 });
+  const precipitationFormat = precipitation => {
+    if (precipitation?.amountMm == null) return precipitation?.isRain ? words.rain : '—';
+    const amount = `${precipitationAmount.format(precipitation.amountMm)} ${words.precipitationUnit}`;
+    return precipitation.isRain ? `${words.rain} · ${amount}` : amount;
+  };
+  const forecastLabel = (time, rainLabel = '') => [`${words.weather} ${time}`, rainLabel].filter(Boolean).join(' · ');
   const startDate = widget.dataset.startDate;
   const dateFormat = new Intl.DateTimeFormat(lang === 'ru' ? 'ru-RU' : 'en-US', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Dubai' });
   const dateLabel = date => dateFormat.format(new Date(`${date}T12:00:00Z`)).replace(/ г\.$/, '').replace(/^(\d+) /, '$1\u00a0');
@@ -201,7 +218,8 @@ function initDubaiLight() {
     });
   };
   reserveText(hintOutput, [words.hint, words.liveHint]);
-  const sourceRows = [words.previewData, words.loading, words.fallback, `${words.weather} 00:00`].map(text => {
+  const sampleRain = precipitationFormat({ amountMm: 99.99, isRain: true });
+  const sourceRows = [words.previewData, words.loading, words.fallback, forecastLabel('00:00', sampleRain)].map(text => {
     const row = document.createElement('span');
     row.className = 'dubai-light__source-line';
     const label = document.createElement('span');
@@ -275,6 +293,7 @@ function initDubaiLight() {
       period.querySelector('[data-outlook-feels]').textContent = temperatureFormat(reading?.feelsLike);
       period.querySelector('[data-outlook-wind]').textContent = windFormat(reading);
       period.querySelector('[data-outlook-humidity]').textContent = reading?.humidity == null ? '—' : `${Math.round(reading.humidity)}%`;
+      period.querySelector('[data-outlook-precipitation]').textContent = precipitationFormat(reading?.precipitation);
     });
     const issuedAt = forecastSeries(forecast, Date.now())?.issuedAt;
     widget.querySelector('[data-outlook-issued]').textContent = issuedAt && (available || weather) ? `${words.updated} ${issuedFormat.format(new Date(issuedAt))}` : '';
@@ -329,14 +348,18 @@ function initDubaiLight() {
     widget.querySelector('[data-dubai-sunset]').textContent = `${words.sunsetLabel} ${clockFormat(light.sunset)}`;
     slider.style.setProperty('--day-start', `${light.sunrise / 1440 * 100}%`);
     slider.style.setProperty('--day-end', `${light.sunset / 1440 * 100}%`);
-    sourceOutput.textContent = mode === 'preview' ? words.previewData : weather ? `${words.weather} ${clockFormat(dubaiClock(new Date(weather.timestamp)).minutes)}` : requestInFlight ? words.loading : words.fallback;
+    const rainLabel = weather?.precipitation?.isRain ? precipitationFormat(weather.precipitation) : '';
+    const forecastTime = weather ? clockFormat(dubaiClock(new Date(weather.timestamp)).minutes) : '';
+    sourceOutput.textContent = mode === 'preview' ? words.previewData
+      : weather ? forecastLabel(forecastTime, rainLabel)
+      : requestInFlight ? words.loading : words.fallback;
     paintOutlook(current);
     buttons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.dubaiMode === mode)));
     widget.hidden = false;
     if (menuWeather && navigation.open) {
       const hasForecast = weather && weather.temperature !== null;
       menuWeather.querySelector('[data-menu-weather-time]').textContent = hasForecast
-        ? `${words.city} · ${words.weather.toLowerCase()} ${clockFormat(dubaiClock(new Date(weather.timestamp)).minutes)}`
+        ? `${words.city} · ${forecastLabel(forecastTime).toLowerCase()}`
         : words.city;
       menuWeather.querySelector('[data-menu-weather-readings]').hidden = !hasForecast;
       const state = menuWeather.querySelector('[data-menu-weather-state]');
@@ -352,6 +375,9 @@ function initDubaiLight() {
         menuWeather.querySelector('[data-menu-weather-feels-value]').textContent = temperatureFormat(weather.feelsLike);
         menuWeather.querySelector('[data-menu-weather-wind]').textContent = windFormat(weather);
         menuWeather.querySelector('[data-menu-weather-cloud]').textContent = `${Math.round(weather.cloudCover)}%`;
+        const precipitation = menuWeather.querySelector('[data-menu-weather-precipitation]');
+        precipitation.hidden = !rainLabel;
+        precipitation.querySelector('dd').textContent = rainLabel;
       }
       menuWeather.dataset.weather = hasForecast ? 'fresh' : requestInFlight ? 'loading' : 'unavailable';
       menuWeather.hidden = false;

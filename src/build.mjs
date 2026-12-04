@@ -2959,6 +2959,8 @@ function renderPage(l) {
 `, l.lang);
 }
 
+const hourlyPrecipitationLabel = { ru: 'Осадки за час', en: 'Hourly precipitation' };
+
 function renderMenuWeather(l) {
   const w = l.lang === "ru" ? {
     label: "Прогноз для трассы в Дубае", air: "Воздух", wind: "ветер", cloud: "облачность",
@@ -2972,6 +2974,7 @@ function renderMenuWeather(l) {
       <div class="menu-weather__detail" data-menu-weather-feels hidden><dt>${l.lang === 'ru' ? 'ощущается' : 'feels like'}</dt><dd data-menu-weather-feels-value></dd></div>
       <div class="menu-weather__detail"><dt>${w.wind}</dt><dd data-menu-weather-wind></dd></div>
       <div class="menu-weather__detail"><dt>${w.cloud}</dt><dd data-menu-weather-cloud></dd></div>
+      <div class="menu-weather__detail" data-menu-weather-precipitation hidden><dt class="sr-only">${hourlyPrecipitationLabel[l.lang]}</dt><dd></dd></div>
     </dl>
     <p class="menu-weather__state" data-menu-weather-state></p>
   </div>`;
@@ -3028,6 +3031,13 @@ function renderWeatherOutlook(l) {
   const labels = ru
     ? { title: 'Ближайшие 6 часов', air: 'Температура воздуха', feels: 'Ощущается', wind: 'Ветер', humidity: 'Влажность', loading: 'Уточняем прогноз на ближайшие часы' }
     : { title: 'The next 6 hours', air: 'Air temperature', feels: 'Feels like', wind: 'Wind', humidity: 'Humidity', loading: 'Checking the next few hours' };
+  labels.precipitation = hourlyPrecipitationLabel[l.lang];
+  const reserves = {
+    feels: '−99°',
+    wind: ru ? '100 м/с, СЗ' : '100 m/s, NW',
+    humidity: '100%',
+    precipitation: ru ? 'Дождь · 99,9 мм' : 'Rain · 99.9 mm',
+  };
   return `<section class="dubai-forecast" id="dubai-forecast" aria-labelledby="dubai-forecast-title">
     <header class="dubai-forecast__heading">
       <h4 id="dubai-forecast-title">${labels.title}</h4>
@@ -3042,7 +3052,7 @@ function renderWeatherOutlook(l) {
             <span class="dubai-forecast__temperature"><span class="sr-only">${labels.air}</span><strong data-outlook-air>…</strong></span>
           </div>
           <dl class="dubai-forecast__metrics">
-            ${['feels', 'wind', 'humidity'].map(key => `<div><dt>${labels[key]}</dt><dd><span data-outlook-${key}>…</span><span class="dubai-forecast__reserve" aria-hidden="true">${key === 'wind' ? (ru ? '100 м/с, СЗ' : '100 m/s, NW') : key === 'humidity' ? '100%' : '−99°'}</span></dd></div>`).join('')}
+            ${Object.entries(reserves).map(([key, reserve]) => `<div><dt>${labels[key]}</dt><dd><span data-outlook-${key}>…</span><span class="dubai-forecast__reserve" aria-hidden="true">${reserve}</span></dd></div>`).join('')}
           </dl>
         </li>`).join('')}
       </ol>
