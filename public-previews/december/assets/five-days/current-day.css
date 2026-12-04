@@ -67,7 +67,6 @@
   inline-size: 100%;
   block-size: 100%;
   object-fit: cover;
-  object-position: center 28%;
 }
 .lab-story__body { font:400 var(--type-copy)/1.52 var(--body); text-wrap:pretty; }
 .lab-story__body p { margin:0 0 var(--space-stack); }
@@ -97,10 +96,12 @@
   padding: .36rem;
   background: var(--acid);
   color: var(--ink-deep);
+  transition: background-color var(--duration-feedback) var(--ease-move);
 }
 @media (hover: hover) and (pointer: fine) {
+  .lab-select:hover .lab-select__video-icon,
   .ride-voice__player [data-voice-toggle]:hover .media-toggle-icon {
-    background: color-mix(in srgb, var(--acid) 88%, var(--ink-deep));
+    background: var(--primary-action-hover-background);
   }
 }
 .ride-voice__player [data-playing="false"] .media-toggle-icon__play {

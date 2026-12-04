@@ -2138,7 +2138,7 @@ function renderRideVoice(l, voice, assetFolder) {
     <div class="ride-voice__player" data-voice-player hidden>
       <div class="diary-media__controls">
         <button type="button" data-voice-toggle data-playing="false" aria-label="${ru ? "Воспроизвести запись" : "Play recording"}"
-          data-pause-label="${ru ? "Приостановить запись" : "Pause recording"}"><img class="ride-voice__portrait" src="${l.assetBase}assets/${voice.portrait}" width="168" height="252" alt="" decoding="async" loading="lazy">${mediaIcons.toggle}</button>
+          data-pause-label="${ru ? "Приостановить запись" : "Pause recording"}"><img class="ride-voice__portrait" src="${l.assetBase}assets/victor-voice.webp" width="224" height="224" alt="" decoding="async" loading="lazy">${mediaIcons.toggle}</button>
       </div>
       <input class="ride-voice__seek" type="range" min="0" max="${voice.duration}" value="0" step="any" data-voice-seek
         aria-label="${ru ? "Позиция в записи" : "Position in recording"}" data-time-of="${ru ? "из" : "of"}">

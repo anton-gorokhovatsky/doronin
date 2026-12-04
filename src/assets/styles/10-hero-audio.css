@@ -430,12 +430,12 @@
 }
 
 .button--primary:focus-visible {
-  background: var(--paper);
+  background: var(--primary-action-hover-background);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .button--primary:hover {
-    background: var(--paper);
+    background: var(--primary-action-hover-background);
   }
 }
 

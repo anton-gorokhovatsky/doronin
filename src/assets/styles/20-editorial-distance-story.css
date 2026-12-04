@@ -826,15 +826,15 @@
 }
 
 .diary__play:focus-visible {
-  border-color: var(--paper);
-  background: var(--paper);
+  border-color: var(--primary-action-hover-background);
+  background: var(--primary-action-hover-background);
   color: var(--ink);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .diary__play:hover {
-    border-color: var(--paper);
-    background: var(--paper);
+    border-color: var(--primary-action-hover-background);
+    background: var(--primary-action-hover-background);
     color: var(--ink);
   }
 }

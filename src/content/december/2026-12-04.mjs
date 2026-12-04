@@ -37,7 +37,6 @@ export default {
     file: "voice-after-ride.m4a",
     duration: 59.5,
     label: { ru: "Запись Виктора после заезда", en: "Victor’s recording after the ride" },
-    portrait: "december-day-02/victor-7166.webp",
     paragraphs: [
       [
         [0, 5, "Ну что, мои маленькие любители жёсткого порно?", "Well then, my little fans of hardcore porn?"],

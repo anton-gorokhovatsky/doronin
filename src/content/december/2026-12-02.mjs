@@ -38,7 +38,6 @@ export default {
   voice: {
     ...voice,
     label: { ru: "Запись Виктора после заезда", en: "Victor’s recording after the ride" },
-    portrait: "december-day-02/victor-7166.webp",
   },
   photos: [
     {

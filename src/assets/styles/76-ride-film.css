@@ -200,7 +200,7 @@
   cursor: pointer;
   transition: background var(--duration-feedback) ease-out;
 }
-.ride-film__play:hover { background: var(--paper); }
+.ride-film__play:hover { background: var(--primary-action-hover-background); }
 .ride-film__play [data-film-play-label] { translate: 0 -.075em; }
 .ride-film__play .media-toggle-icon { width: var(--media-toggle-icon-size); height: var(--media-toggle-icon-size); }
 .ride-film__play[data-playing="false"] .media-toggle-icon__play { display: block; }

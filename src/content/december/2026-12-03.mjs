@@ -28,7 +28,6 @@ export default {
     file: "voice-after-ride.m4a",
     duration: 35.46,
     label: { ru: "Запись Виктора после заезда", en: "Victor’s recording after the ride" },
-    portrait: "december-day-02/victor-7166.webp",
     paragraphs: [
       [
         [0.30, 2.43, "Сегодня был очень сложный день.", "Today was a really tough day."],
