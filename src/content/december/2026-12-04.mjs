@@ -40,7 +40,7 @@ export default {
     portrait: "december-day-02/victor-7166.webp",
     paragraphs: [
       [
-        [0, 5, "Ну что, мои маленькие любители жёсткого спорта?", "Well then, my little fans of hardcore sport?"],
+        [0, 5, "Ну что, мои маленькие любители жёсткого порно?", "Well then, my little fans of hardcore porn?"],
         [5, 10.27, "Когда вчера была песчаная буря и ветер, и было плохо,", "Yesterday we had a sandstorm and wind, and it was rough."],
         [10.27, 16.16, "а сегодня был просто ветер с дождём,", "Today it was just wind and rain,"],
         [16.16, 19.46, "а потом ветер икс два по сравнению со вчера,", "then the wind was twice as strong as yesterday."],
