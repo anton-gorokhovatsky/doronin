@@ -84,6 +84,27 @@
         },
         "url": "https://www.strava.com/activities/21224954889"
       }
+    },
+    {
+      "version": 1,
+      "verified": true,
+      "updatedAt": "2026-12-05T13:06:07Z",
+      "distanceKm": 1678.8,
+      "discipline": {
+        "ru": "Велосипед",
+        "en": "Cycling"
+      },
+      "note": {
+        "ru": "Пятый день завершён",
+        "en": "Day five complete"
+      },
+      "source": {
+        "label": {
+          "ru": "Заезд в Strava",
+          "en": "Ride on Strava"
+        },
+        "url": "https://www.strava.com/activities/21236484535"
+      }
     }
   ]
 }
