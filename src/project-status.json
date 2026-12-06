@@ -105,6 +105,27 @@
         },
         "url": "https://www.strava.com/activities/21236484535"
       }
+    },
+    {
+      "version": 1,
+      "verified": true,
+      "updatedAt": "2026-12-06T13:00:06Z",
+      "distanceKm": 2011.28,
+      "discipline": {
+        "ru": "Велосипед",
+        "en": "Cycling"
+      },
+      "note": {
+        "ru": "Шестой день завершён",
+        "en": "Day six complete"
+      },
+      "source": {
+        "label": {
+          "ru": "Заезды Виктора в Strava",
+          "en": "Victor’s rides on Strava"
+        },
+        "url": "https://www.strava.com/athletes/786744"
+      }
     }
   ]
 }
