@@ -2096,7 +2096,8 @@ function renderStageHeroContent(l, stage, dateLabel, openingDay, storyAction) {
   const started = !result && openingDay.startLabel;
   const status = result ? " data-stage-complete" : started ? " data-stage-started" : "";
   const distance = formatProjectNumber(result?.distanceKm ?? stage.dailyDistanceKm ?? stage.totalDistanceKm, l.lang);
-  const goalLabel = stage.kind === "base" ? l.hero.dailyPlanLabel : l.hero.stageGoalLabel;
+  const goalLabel = openingDay.goalLabel?.[l.lang] ??
+    (stage.kind === "base" ? l.hero.dailyPlanLabel : l.hero.stageGoalLabel);
   const stageLabel = result ? l.hero.stageCompleteLabel : started ? started[l.lang] : goalLabel;
   const measure = started ? "" : `<span class="start-hero__measure"><span data-optical-start data-optical-ink data-optical-leading="${distance[0]}">${distance}</span><span> ${l.distance.totalUnit}</span></span>`;
   const opening = openingDay.heroCopy?.[l.lang]?.opening ?? savedFirstStage[l.lang].opening.replace(

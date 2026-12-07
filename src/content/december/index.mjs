@@ -4,6 +4,7 @@ import december03 from "./2026-12-03.mjs";
 import december04 from "./2026-12-04.mjs";
 import december05 from "./2026-12-05.mjs";
 import december06 from "./2026-12-06.mjs";
+import december07 from "./2026-12-07.mjs";
 
 // Only days listed here enter the homepage and archive.
-export const publishedEditions = [december01, december02, december03, december04, december05, december06];
+export const publishedEditions = [december01, december02, december03, december04, december05, december06, december07];
