@@ -34,8 +34,8 @@ export default {
     photo(8010, 1600, 2400, "Виктор уезжает по дорожке с включённым красным фонарём", "Victor rides away along the path with his red rear light on"),
   ],
   voice: {
-    file: "voice-after-ride.m4a",
-    duration: 150.3,
+    file: "voice-after-ride-trimmed.m4a",
+    duration: 144.78,
     label: { ru: "Запись Виктора после заезда", en: "Victor’s recording after the ride" },
     paragraphs: [
       [
@@ -70,14 +70,13 @@ export default {
         [107.28, 111.9, "Так мы вошли в раж, его атлеты выступали здесь.", "We got into it. His athletes had competed here."],
         [111.9, 115.26, "Так, это какая-то левая тема.", "Right, that’s a bit of a tangent."],
         [115.26, 118.12, "Короче, в итоге он проехал 300.", "Anyway, he ended up riding 300."],
-        [118.12, 122.24, "Вот классный у нас герой. Анют, возьми", "He’s a great character. Anya, use"],
-        [122.24, 126.51, "его, который обнимался. Вот там недавно выкладывал фото.", "the one who was hugging. I posted a photo recently."],
-        [126.51, 130.35, "Испанский тренер прикольный. Далее", "The Spanish coach is a good guy. Then"],
+        [118.12, 122, "Вот классный у нас герой.", "He’s a great character."],
+        [122, 125, "Испанский тренер прикольный.", "The Spanish coach is a good guy."],
       ],
       [
-        [130.35, 136, "вернулся Никита,", "Nikita came back,"],
-        [136, 141.9, "и мы добили оставшиеся 125 километров.", "and we finished the remaining 125 kilometres."],
-        [144.04, 150.3, "Сегодня такой вот день, прекрасный.", "That was today. A wonderful day."],
+        [126.55, 130.48, "Далее вернулся Никита,", "Then Nikita came back,"],
+        [130.48, 136.38, "и мы добили оставшиеся 125 километров.", "and we finished the remaining 125 kilometres."],
+        [138.52, 144.78, "Сегодня такой вот день, прекрасный.", "That was today. A wonderful day."],
       ],
     ],
   },
