@@ -126,6 +126,27 @@
         },
         "url": "https://www.strava.com/athletes/786744"
       }
+    },
+    {
+      "version": 1,
+      "verified": true,
+      "updatedAt": "2026-12-07T19:01:41Z",
+      "distanceKm": 2569.38,
+      "discipline": {
+        "ru": "Велосипед",
+        "en": "Cycling"
+      },
+      "note": {
+        "ru": "Второй этап завершён",
+        "en": "Second stage complete"
+      },
+      "source": {
+        "label": {
+          "ru": "Заезд в Strava",
+          "en": "Ride on Strava"
+        },
+        "url": "https://www.strava.com/activities/21263752049"
+      }
     }
   ]
 }
