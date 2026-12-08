@@ -297,6 +297,8 @@ const locales = {
       calendarFinishedMeta:
         "Для сравнения с подтверждённым результатом",
       pastDays: "Прошедшие дни",
+      archiveSpecial: "Спецэтап",
+      archiveReturn: "К списку дат",
       riddenLabel: "пройдено",
       todayLabel: "Сегодня",
       formulaLabel: "7336 плюс 3775 равно 11 111 километров",
@@ -730,6 +732,8 @@ const locales = {
       calendarFinishedTitle: "December plan archive",
       calendarFinishedMeta: "For comparison with the verified result",
       pastDays: "Previous days",
+      archiveSpecial: "Special stage",
+      archiveReturn: "Back to dates",
       riddenLabel: "ridden",
       todayLabel: "Today",
       formulaLabel: "7336 plus 3775 equals 11,111 kilometres",
@@ -2268,12 +2272,32 @@ function raceDayId(episode) {
 }
 
 function renderPastDays(days, l) {
+  const recentFirst = [...days].reverse();
+  const dates = recentFirst.map(episode => {
+    const date = formatCalendarDate(episode.date, l.lang);
+    const special = episode.stage.kind === "special";
+    const name = special ? `${date}, ${episode.title[l.lang]}` : date;
+    return `<li><a href="#${raceDayId(episode)}" aria-label="${escapeAttribute(name)}">
+      <time datetime="${episode.date}">${Number(episode.day)}</time>
+      ${special ? `<span>${l.distance.archiveSpecial}</span>` : ""}
+    </a></li>`;
+  }).join("");
   return `<div class="calendar-past-days" id="december-archive" role="group" aria-labelledby="december-archive-title">
-    <h3 id="december-archive-title">${l.distance.pastDays}</h3>
-    <ol>
-      ${[...days].reverse().map(episode => {
+    <header class="calendar-past-days__heading">
+      <h3 id="december-archive-title">${l.distance.pastDays}</h3>
+      <time class="calendar-past-days__month" datetime="${projectPlan.period.startDate.slice(0, 7)}">${l.distance.eyebrow}</time>
+    </header>
+    <nav class="calendar-past-days__index" aria-labelledby="december-archive-title" hidden>
+      <ol class="calendar-past-days__dates" role="list">${dates}</ol>
+    </nav>
+    <ol class="calendar-past-days__entries" role="list">
+      ${recentFirst.map(episode => {
         const label = `<time datetime="${episode.date}">${formatCalendarDate(episode.date, l.lang)}</time> · ${episode.title[l.lang]}`;
-        return `<li><details data-linked-disclosure>${renderDisclosureCommand(label)}${renderRaceDay(l, episode, true)}</details></li>`;
+        return `<li><details data-linked-disclosure data-archive-day="${raceDayId(episode)}">
+          ${renderDisclosureCommand(label)}
+          ${renderRaceDay(l, episode, true)}
+          <a class="calendar-past-days__return text-link text-link--dark" href="#december-archive"><span class="text-link__tail"><span class="text-link__label">${l.distance.archiveReturn}</span>${icons.up}</span></a>
+        </details></li>`;
       }).join("")}
     </ol>
   </div>`;
@@ -2288,6 +2312,7 @@ function renderRaceDay(l, episode, archived = false) {
 
   return renderCurrentDaySection({
     lang: l.lang, day, date, dateLabel,
+    status: archived && episode.stage.kind === "special" ? escapeAttribute(episode.title[l.lang]) : undefined,
     mediaLabel: episode.mediaLabel?.[l.lang] ?? (l.lang === "ru" ? `Материалы за ${dateLabel}` : `Media for ${dateLabel}`),
     mediaRoot: `${l.assetBase}assets/${episode.heroAssets}/`, items: episode.photos,
     videoThumbnailIcon: mediaIcons.play,

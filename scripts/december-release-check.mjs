@@ -106,11 +106,16 @@ async function checkRelease(browser, engine, { width, height, lang, enlarged }) 
     await today.scrollIntoViewIfNeeded();
     await shot("calendar");
 
-    const previous = page.locator("#december-archive > ol > li > details").first();
-    if (await previous.count()) {
-      if (!(await previous.evaluate(section => section.open))) await previous.locator(":scope > summary").click();
-      const archived = previous.locator("[data-published-stage]");
-      assert(await archived.isVisible());
+    const archive = page.locator("#december-archive");
+    const previousDateLink = archive.locator(".calendar-past-days__dates a").first();
+    if (await previousDateLink.count()) {
+      await captureAt(archive.getByRole("heading", { level: 3 }), "archive-dates", phone ? 62 : 80);
+      const dayHref = await previousDateLink.getAttribute("href");
+      await previousDateLink.click();
+      const archived = archive.locator(dayHref);
+      await archived.waitFor({ state: "visible" });
+      await archive.locator('a[aria-current="location"]').waitFor({ state: "visible" });
+      assert.equal(await previousDateLink.getAttribute("aria-current"), "location");
       const previousDate = await archived.locator(".lab-day time").getAttribute("datetime");
       assert(previousDate < date, "The archive starts with an earlier day");
       if (previousDate !== day) {
@@ -121,6 +126,9 @@ async function checkRelease(browser, engine, { width, height, lang, enlarged }) 
       await captureAt(archived.locator(".lab-day"), "archive", phone ? 62 : 80);
       const results = archived.locator(".stage-episode__references");
       if (await results.count()) await captureAt(results, "archive-results", phone ? 170 : 310);
+      await archived.locator("..").getByRole("link", { name: lang === "ru" ? "К списку дат" : "Back to dates" }).click();
+      await archived.waitFor({ state: "hidden" });
+      assert.equal(await previousDateLink.getAttribute("aria-current"), null);
     }
 
     const goal = page.locator("#about > .section-label");

@@ -936,22 +936,66 @@ if (eventStatus) {
   }
 }
 
+const raceArchive = document.getElementById("december-archive");
+const archiveIndex = raceArchive?.querySelector(".calendar-past-days__index");
+const archiveDates = archiveIndex ? [...archiveIndex.querySelectorAll("a[href]")] : [];
+
+function syncArchiveSelection(target, disclosure) {
+  if (!archiveIndex) return;
+  const entryId = disclosure?.dataset.archiveDay;
+  if (!entryId && target !== raceArchive && window.location.hash) return;
+
+  const previousDate = archiveIndex.querySelector("[aria-current]");
+  for (const openEntry of raceArchive.querySelectorAll("details[data-archive-day][open]")) {
+    if (openEntry !== disclosure) openEntry.open = false;
+  }
+
+  for (const date of archiveDates) {
+    if (date.hash === `#${entryId}`) date.setAttribute("aria-current", "location");
+    else date.removeAttribute("aria-current");
+  }
+  if (target === raceArchive && previousDate) {
+    previousDate.focus({ preventScroll: true });
+    requestAnimationFrame(() => {
+      if (document.activeElement !== previousDate || window.location.hash !== "#december-archive") return;
+      const { top, bottom } = previousDate.getBoundingClientRect();
+      const headerInset = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+      if (top < headerInset || bottom > window.innerHeight) {
+        previousDate.scrollIntoView({ block: "center", behavior: "instant" });
+      }
+    });
+  }
+}
+
 function revealLinkedDisclosure() {
   const target = document.getElementById(window.location.hash.slice(1));
   const disclosure = target?.closest("details[data-linked-disclosure]");
+  syncArchiveSelection(target, disclosure);
   if (!disclosure) return null;
-  if (!disclosure.open) {
+  const archiveEntry = Boolean(disclosure.dataset.archiveDay);
+  if (!disclosure.open || archiveEntry) {
     disclosure.open = true;
-    requestAnimationFrame(() => target.scrollIntoView({
-      block: "start",
-      behavior: reducedMotion.matches ? "instant" : "smooth",
-    }));
+    requestAnimationFrame(() => {
+      if (!disclosure.open || target.id !== window.location.hash.slice(1)) return;
+      if (archiveEntry) {
+        if (target.tabIndex < 0 && !target.hasAttribute("tabindex")) target.tabIndex = -1;
+        target.focus({ preventScroll: true });
+      }
+      target.scrollIntoView({
+        block: "start",
+        behavior: reducedMotion.matches ? "instant" : "smooth",
+      });
+    });
   }
   return target;
 }
 window.addEventListener("hashchange", revealLinkedDisclosure);
+if (archiveIndex) {
+  raceArchive.dataset.dateIndexReady = "";
+  archiveIndex.hidden = false;
+}
 const initialLinkedTarget = revealLinkedDisclosure() ??
-  (window.location.hash === "#december-archive" ? document.getElementById("december-archive") : null);
+  (window.location.hash === "#december-archive" ? raceArchive : null);
 if (initialLinkedTarget) {
   const initialNavigation = new AbortController();
   // Keep the entry visible as the hero and gallery above it acquire their layout.
