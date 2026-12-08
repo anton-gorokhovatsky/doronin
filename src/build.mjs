@@ -2161,7 +2161,7 @@ function renderRideResults(l, day, result, ride) {
   const sourceLabel = isStrava ? (ru ? "Данные из Strava" : "Data from Strava") : result.source.label[l.lang];
   const measure = (value, unit) => Number.isFinite(value) ? `${formatProjectNumber(value, l.lang)} ${unit}` : undefined;
   const temperature = value => Number.isFinite(value) ? `${ru && value > 0 ? "+" : ""}${measure(value, "°C")}` : undefined;
-  const conditions = [weather?.conditions?.[l.lang], temperature(weather?.temperatureC)].filter(Boolean).join(" · ");
+  const conditions = [weather?.conditions?.[l.lang], temperature(weather?.temperatureC)].filter(Boolean).join(", ");
   const bpm = ru ? "уд/мин" : "bpm";
   const titleId = day === "01" ? "stage-episode-result-title" : `stage-episode-result-title-${day}`;
   const keyStats = [
@@ -2536,7 +2536,7 @@ function renderPage(l) {
   </header>
 
   <main id="main">
-    <section class="hero${openingStage ? " start-hero" : ""}" id="top" aria-labelledby="hero-title"${openingStage && !currentRaceDay ? " data-day-plan-only" : ""}${openingStage?.kind === "base" ? " data-base-day" : ""}${openingDay?.heroScrim ? " data-hero-scrim" : ""}>
+    <section class="hero${openingStage ? " start-hero" : ""}" id="top" aria-labelledby="hero-title"${openingStage && !currentRaceDay ? " data-day-plan-only" : ""}${openingDay?.heroScrim ? " data-hero-scrim" : ""}>
       ${openingStage ? renderHeroMedia(l, { episode: openingDay }) : `${renderHeroMedia(l)}${renderBirthdayGreeting(l)}`}
 
       <div class="hero__main">

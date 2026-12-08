@@ -14,7 +14,7 @@ function video(id, ru, en) {
 
 export default {
   date: "2026-12-07",
-  title: { ru: "Второй этап", en: "Second stage" },
+  title: { ru: "Второй спецэтап", en: "Second special stage" },
   cover: { mobilePoster: "hero-mobile-poster.jpg", scrim: true },
   mediaLabel: { ru: "Фото и видео 7 декабря", en: "December 7 photos and videos" },
   photos: [
