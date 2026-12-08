@@ -67,7 +67,6 @@
   font: 650 var(--type-copy)/1.3 var(--body);
   font-variant-numeric: lining-nums tabular-nums;
   text-decoration: none;
-  text-underline-offset: 0.16em;
   overflow-wrap: anywhere;
 }
 
@@ -87,8 +86,37 @@
   outline-offset: -2px;
 }
 
+@media (forced-colors: active) {
+  .calendar-past-days__dates a[aria-current] {
+    forced-color-adjust: none;
+    background-color: Highlight;
+    color: HighlightText;
+  }
+
+  .calendar-past-days__dates a[aria-current] > span { color: HighlightText; }
+}
+
 @media (hover: hover) and (pointer: fine) {
-  .calendar-past-days__dates a:hover time { text-decoration: underline; }
+  .calendar-past-days__dates a:not([aria-current]) {
+    position: relative;
+  }
+
+  .calendar-past-days__dates a:not([aria-current])::after {
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: -1px;
+    border-block-end: 2px solid currentColor;
+    content: "";
+    pointer-events: none;
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform var(--duration-feedback) var(--ease-exit);
+  }
+
+  .calendar-past-days__dates a:not([aria-current]):hover::after {
+    transform: scaleX(1);
+    transition-timing-function: var(--ease-enter);
+  }
 }
 
 .calendar-past-days__return {
