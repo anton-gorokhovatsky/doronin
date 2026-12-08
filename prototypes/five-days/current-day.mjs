@@ -71,8 +71,10 @@ export function renderCurrentDaySection({
   const photoCount = items.filter(item => item.kind !== 'video').length;
   const suffix = published && day !== "01" ? `-${day}` : "";
   const dayTitleId = `lab-day-title${suffix}`;
+  const dayHeading = archived ? 'h4' : 'h2';
   const storyTitleId = published ? `life-story-title${suffix}` : 'lab-story-title';
-  const heading = storyTitle ? `<h3 class="lab-story__title" id="${storyTitleId}"${published ? ' data-author-copy' : ''}>${storyTitle}</h3>` : '';
+  const storyHeading = archived ? 'h5' : 'h3';
+  const heading = storyTitle ? `<${storyHeading} class="lab-story__title" id="${storyTitleId}"${published ? ' data-author-copy' : ''}>${storyTitle}</${storyHeading}>` : '';
   const storyName = heading ? `aria-labelledby="${storyTitleId}"` : `aria-label="${esc(storyLabel)}"`;
   const voice = voiceBody && storyBody
     ? `<div class="lab-voice" role="group" aria-label="${esc(storyLabel)}"><div class="lab-story__body">${voiceBody}</div></div>`
@@ -97,7 +99,7 @@ export function renderCurrentDaySection({
     </figure>`;
   }).join('');
   return `<section data-current-day class="${archived ? '' : 'section section--light '}lab-episode" id="race-day-${day}" data-episode="${day}"${published ? ' data-published-stage' : ''}${photoRow ? ' data-story-layout="photo-row"' : ''} tabindex="-1" aria-labelledby="${dayTitleId}">
-    <header class="lab-day"><h2 class="lab-day__date" id="${dayTitleId}"><time datetime="${date}">${dateLabel}</time>${status ? ` <span>· ${status}</span>` : ''}</h2></header>
+    <header class="lab-day"><${dayHeading} class="lab-day__date" id="${dayTitleId}"><time datetime="${date}">${dateLabel}</time>${status ? ` <span>· ${status}</span>` : ''}</${dayHeading}></header>
     <div class="lab-scene"><div class="lab-media">${summary}<div class="lab-canvas" role="group" aria-label="${mediaLabel}">${frames}</div>
     <nav class="lab-controls" aria-label="${mediaLabel}"><span class="lab-count diary-media__position" aria-live="polite" aria-atomic="true"><strong>01</strong><span> / </span><span>${String(items.length).padStart(2,'0')}</span></span><div class="lab-arrows diary-media__controls"><button type="button" data-lab-prev aria-label="${text.prev}">${icon('left')}</button><button type="button" data-lab-next aria-label="${text.next}">${icon('right')}</button></div></nav>${photoRow ? '' : rideResults}</div>
     ${voice}${story}${photoRow ? rideResults : ''}</div>

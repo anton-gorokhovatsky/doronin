@@ -1,7 +1,6 @@
 function clip(id, ru, en) {
   return {
     kind: "video", file: `ride-${id}.mp4`, poster: `ride-${id}-poster.jpg`, width: 720, height: 1280,
-    captions: { ru: `ride-${id}-ru.vtt`, en: `ride-${id}-en.vtt` },
     ru, en,
   };
 }

@@ -8,8 +8,8 @@ const photos = [
 
 export default {
   date: "2026-12-01",
-  title: { ru: "Первый этап", en: "First stage" },
-  mediaLabel: { ru: "Кадры первого этапа", en: "Photos from the first stage" },
+  title: { ru: "Первый спецэтап", en: "First special stage" },
+  mediaLabel: { ru: "Кадры первого спецэтапа", en: "Photos from the first special stage" },
   savedFirstStage: true,
   photoRow: false,
   photos: photos.map(([id, width, height, ru, en]) => ({

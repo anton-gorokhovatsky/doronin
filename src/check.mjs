@@ -168,7 +168,7 @@ for (const [lang, path] of pages) {
   const textFragments = html
     .replace(/<svg[\s\S]*?<\/svg>/g, " ")
     .split(/<[^>]+>/g);
-  const editorialText = html.replace(/<(p|li|h3)\b[^>]*\bdata-author-copy\b[^>]*>[\s\S]*?<\/\1>/gu, "").replace(/<[^>]+>/g, " ");
+  const editorialText = html.replace(/<(p|li|h3|h5)\b[^>]*\bdata-author-copy\b[^>]*>[\s\S]*?<\/\1>/gu, "").replace(/<[^>]+>/g, " ");
   const visibleText = html
     .replace(/<svg[\s\S]*?<\/svg>/g, " ")
     .replace(/<[^>]+>/g, " ")
@@ -233,7 +233,7 @@ for (const [lang, path] of pages) {
   );
   expect(!/\.{3}/u.test(editorialText), `${lang}: использовать знак многоточия`);
   expect(
-    !html.replace(/<(p|li|h3)\b[^>]*\bdata-author-copy\b[^>]*>[\s\S]*?<\/\1>/gu, "").split(/<[^>]+>/g).some((fragment) => /\s[-–]\s/u.test(fragment)),
+    !html.replace(/<(p|li|h3|h5)\b[^>]*\bdata-author-copy\b[^>]*>[\s\S]*?<\/\1>/gu, "").split(/<[^>]+>/g).some((fragment) => /\s[-–]\s/u.test(fragment)),
     `${lang}: пунктуационное тире должно быть длинным, а дефис оставаться внутри слов`,
   );
   expect(

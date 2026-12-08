@@ -1994,8 +1994,8 @@ function typographHtml(html, lang) {
     .split(/(<[^>]+>)/g)
     .map((part) => {
       if (!part.startsWith("<")) return typographText(part, lang, authorCopy);
-      if (/^<(?:p|li|h3)\b[^>]*\bdata-author-copy\b/.test(part)) authorCopy = true;
-      if (/^<\/(?:p|li|h3)>/.test(part)) authorCopy = false;
+      if (/^<(?:p|li|h3|h5)\b[^>]*\bdata-author-copy\b/.test(part)) authorCopy = true;
+      if (/^<\/(?:p|li|h3|h5)>/.test(part)) authorCopy = false;
       return part;
     })
     .join("");
@@ -2153,7 +2153,7 @@ function renderRideVoice(l, voice, assetFolder) {
   </div>`;
 }
 
-function renderRideResults(l, day, result, ride) {
+function renderRideResults(l, day, result, ride, archived) {
   if (!result) return "";
   const { movingTime, averageSpeedKmh, weather } = ride;
   const ru = l.lang === "ru";
@@ -2164,6 +2164,8 @@ function renderRideResults(l, day, result, ride) {
   const conditions = [weather?.conditions?.[l.lang], temperature(weather?.temperatureC)].filter(Boolean).join(", ");
   const bpm = ru ? "уд/мин" : "bpm";
   const titleId = day === "01" ? "stage-episode-result-title" : `stage-episode-result-title-${day}`;
+  const resultHeading = archived ? "h5" : "h3";
+  const detailHeading = archived ? "h6" : "h4";
   const keyStats = [
     [`${formatProjectNumber(result.distanceKm, l.lang)} ${l.distance.totalUnit}`, ru ? "Дистанция" : "Distance"],
     [movingTime, ru ? "Время в движении" : "Moving time"],
@@ -2196,14 +2198,14 @@ function renderRideResults(l, day, result, ride) {
     ${renderDisclosureCommand(ru ? "Подробные показатели" : "Detailed ride stats")}
     <div class="stage-episode__detail-groups">
       ${detailGroups.map(([title, stats, format]) => `<section>
-        <h4>${title}</h4>
+        <${detailHeading}>${title}</${detailHeading}>
         <dl${format === "text" ? ' data-values="text"' : ""}>${stats.map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join("")}</dl>
       </section>`).join("")}
     </div>
   </details>` : "";
   return `<section class="stage-episode__references" aria-labelledby="${titleId}">
     <header class="stage-episode__result-heading">
-      <h3 id="${titleId}">${ru ? "Итоги заезда" : "Ride results"}</h3>
+      <${resultHeading} id="${titleId}">${ru ? "Итоги заезда" : "Ride results"}</${resultHeading}>
       <a class="text-link text-link--dark stage-episode__source" href="${escapeAttribute(result.source.url)}" target="_blank" rel="noopener noreferrer">${renderExternalLinkLabel(escapeAttribute(sourceLabel))}</a>
     </header>
     <div class="stage-episode__figures">${renderMetrics(keyStats, "diary__fact")}</div>
@@ -2267,7 +2269,7 @@ function raceDayId(episode) {
 
 function renderPastDays(days, l) {
   return `<div class="calendar-past-days" id="december-archive" role="group" aria-labelledby="december-archive-title">
-    <p id="december-archive-title">${l.distance.pastDays}</p>
+    <h3 id="december-archive-title">${l.distance.pastDays}</h3>
     <ol>
       ${[...days].reverse().map(episode => {
         const label = `<time datetime="${episode.date}">${formatCalendarDate(episode.date, l.lang)}</time> · ${episode.title[l.lang]}`;
@@ -2295,7 +2297,7 @@ function renderRaceDay(l, episode, archived = false) {
     voiceBody: voice && renderRideVoice(l, voice, episode.heroAssets),
     storyLabel: voice?.label[l.lang],
     storySource: story?.source,
-    rideResults: renderRideResults(l, day, result, ride),
+    rideResults: renderRideResults(l, day, result, ride, archived),
     source: result?.source.url,
   });
 }

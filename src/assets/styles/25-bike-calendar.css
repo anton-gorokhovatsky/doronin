@@ -28,9 +28,9 @@
   min-width: 0;
 }
 
-.calendar-past-days > p {
+.calendar-past-days > h3 {
   margin: 0 0 var(--space-pair);
-  font-weight: 650;
+  font: 650 var(--type-copy-lead)/1.3 var(--body);
 }
 
 .calendar-past-days > ol {

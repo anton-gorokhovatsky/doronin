@@ -37,6 +37,7 @@ for (const section of document.querySelectorAll('[data-current-day]')) {
   let scheduled;
   let dragging;
   let suppressDragClick = false;
+  const hiddenCaptionTracks = new WeakSet();
   const openPhoto = bindPhotoViewer(section.querySelector('.lab-viewer'), frames, {
     reduced,
     loading: config.text.loading,
@@ -52,6 +53,18 @@ for (const section of document.querySelectorAll('[data-current-day]')) {
   });
 
   function pauseVideos(except){for(const video of canvas.querySelectorAll('video'))if(video!==except)video.pause();}
+
+  function syncCaptionVisibility(video, isCurrent) {
+    for (const track of Array.from(video.textTracks)) {
+      if (track.kind !== 'captions' && track.kind !== 'subtitles') continue;
+      if (isCurrent) {
+        if (hiddenCaptionTracks.delete(track)) track.mode = 'showing';
+      } else if (track.mode === 'showing') {
+        hiddenCaptionTracks.add(track);
+        track.mode = 'hidden';
+      }
+    }
+  }
 
   function animatePublishedFrames(previous, style) {
     const canvasRect = canvas.getBoundingClientRect();
@@ -125,8 +138,11 @@ for (const section of document.querySelectorAll('[data-current-day]')) {
       frame.querySelector('.lab-select').hidden=slot===0||slot<0;
       const media=frame.querySelector('.lab-photo,video');
       media.inert=slot!==0;
-      const video=frame.querySelector('video');
-      if(video){video.controls=slot===0;if(slot!==0)video.pause();}
+      if (media.tagName === 'VIDEO') {
+        syncCaptionVisibility(media, slot === 0);
+        media.controls = slot === 0;
+        if (slot !== 0) media.pause();
+      }
     }
     // Reorder the same nodes, so keyboard order follows the visible sequence.
     const existingOrder=[...canvas.children].filter(frame=>visible.has(frame));
@@ -307,12 +323,22 @@ for (const section of document.querySelectorAll('[data-current-day]')) {
 
   for(const frame of frames){
     const media=frame.querySelector('video,img');
-    const defaultTrack=media.querySelector('track[default]')?.track;
-    if(defaultTrack){
-      // Some mobile players leave a default caption track off on first playback.
-      media.addEventListener('play',()=>{
-        if(defaultTrack.mode==='disabled')defaultTrack.mode='showing';
-      },{once:true});
+    if (media.tagName === 'VIDEO') {
+      const defaultTrack = media.querySelector('track[default]')?.track;
+      let defaultTrackWasShowing = defaultTrack?.mode === 'showing';
+      media.textTracks.addEventListener('change', () => {
+        if (defaultTrack?.mode === 'showing') defaultTrackWasShowing = true;
+        if (frame.dataset.current !== 'true') syncCaptionVisibility(media, false);
+      });
+      if (defaultTrack) {
+        // Some mobile players leave a default caption track off on first playback.
+        const enableDefaultCaptions = () => {
+          if (frame.dataset.current !== 'true') return;
+          if (!defaultTrackWasShowing && defaultTrack.mode === 'disabled') defaultTrack.mode = 'showing';
+          media.removeEventListener('play', enableDefaultCaptions);
+        };
+        media.addEventListener('play', enableDefaultCaptions);
+      }
     }
     const error=frame.querySelector('.lab-error');
     const retry=frame.querySelector('[data-retry]');
