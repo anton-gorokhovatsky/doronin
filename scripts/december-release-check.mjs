@@ -61,6 +61,11 @@ async function checkRelease(browser, engine, { width, height, lang, enlarged }) 
     assert.equal(await hero.count(), 1, `${url.href}: December cover not found`);
     const date = await hero.locator(".start-hero__meta time").getAttribute("datetime");
     assert.match(date, /^\d{4}-\d{2}-\d{2}$/u);
+    await page.evaluate(() => {
+      const updates = JSON.parse(document.querySelector("#project-updates-data").textContent);
+      const ids = updates.filter(item => item.kind === "diary").map(item => item.id);
+      localStorage.setItem("11111-seen-updates-v1", JSON.stringify({ version: 1, ids }));
+    });
     await page.clock.setFixedTime(new Date(`${date}T12:00:00+04:00`));
     await page.reload({ waitUntil: "domcontentloaded" });
     await page.evaluate(() => document.fonts.ready);
@@ -134,6 +139,8 @@ async function checkRelease(browser, engine, { width, height, lang, enlarged }) 
     const goal = page.locator("#about > .section-label");
     await goal.scrollIntoViewIfNeeded();
     assert.match(await goal.innerText(), lang === "ru" ? /Цель проекта/iu : /Project goal/iu);
+    assert(await page.locator("#about [data-return-update]").isHidden(),
+      "A returning reader who has read the diary sees the project goal without a duplicate distance link");
     await shot("goal");
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
     assert.deepEqual(errors, []);

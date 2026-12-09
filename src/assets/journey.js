@@ -10,11 +10,11 @@ function initUpdates() {
   const data = document.querySelector('#project-updates-data');
   const notice = document.querySelector('[data-return-update]');
   if (!data || !notice) return;
-  const items = JSON.parse(data.textContent);
+  const items = JSON.parse(data.textContent).filter(item => item.kind === 'diary');
   const lang = document.documentElement.lang;
   const projectStart = Date.parse(`${document.documentElement.dataset.projectStart}T00:00:00Z`);
   const preparationWidgetEnd = projectStart - (24 + DUBAI.offset) * 3_600_000;
-  const latest = items.filter(item => item.kind === 'diary').at(-1);
+  const latest = items.at(-1);
   const calendar = latest && Date.now() < preparationWidgetEnd ? initCalendar(notice, latest, lang) : null;
   let saved;
   try { saved = JSON.parse(localStorage.getItem(KEY)); } catch { return; }
@@ -24,16 +24,11 @@ function initUpdates() {
   if (!saved) { save(items.map(item => item.id)); return; }
   const pending = unseenUpdates(items, saved);
   if (!pending.length) return;
-  const links = notice.querySelector('[data-return-links]');
-  for (const kind of ['diary', 'distance']) {
-    const updates = pending.filter(item => item.kind === kind);
-    if (!updates.length || (kind === 'diary' && calendar)) continue;
-    const latest = updates.at(-1);
+  if (!calendar) {
+    const update = pending.at(-1);
     const link = document.createElement('a');
-    link.href = latest.href;
-    const label = kind === 'diary'
-      ? `${lang === 'ru' ? 'В\u00a0дневнике' : 'In the diary'} · ${latest.dateLabel} · ${latest.title}`
-      : lang === 'ru' ? `Подтверждено ${latest.label}` : `${latest.label} confirmed`;
+    link.href = update.href;
+    const label = `${lang === 'ru' ? 'В\u00a0дневнике' : 'In the diary'} · ${update.dateLabel} · ${update.title}`;
     const split = label.lastIndexOf(' ');
     link.append(document.createTextNode(label.slice(0, split + 1)));
     const tail = document.createElement('span');
@@ -43,11 +38,10 @@ function initUpdates() {
     tail.append(tailLabel);
     tail.append(notice.querySelector('[data-return-icon]').content.cloneNode(true));
     link.append(tail);
-    links.append(link);
+    notice.querySelector('[data-return-links]').append(link);
+    notice.hidden = false;
   }
-  notice.hidden = !links.children.length;
-  // Opening the page does not mark unseen material read. A visible article or
-  // the history does; hidden archive panels never count as read.
+  // Mark an entry seen only after its visible content enters the viewport.
   if (!('IntersectionObserver' in window)) return;
   const known = new Set(saved.ids);
   const observer = new IntersectionObserver(entries => {

@@ -2644,10 +2644,14 @@ function renderPage(l) {
 
     ${currentRaceDay ? renderRaceDay(l, currentRaceDay) : ""}
 
-    <script type="application/json" id="project-updates-data">${JSON.stringify([
-      ...l.diary.entries.map(entry => ({ id: `diary:${entry.date}`, kind: 'diary', href: `#diary-entry-${entry.date}`, date: entry.date, dateLabel: entry.fullDateLabel, title: entry.tabLabel.replaceAll('\n', ' ') })).reverse(),
-      ...projectHistory.entries.map(entry => ({ id: `distance:${entry.updatedAt}`, kind: 'distance', href: '#distance-history', label: `${formatProjectNumber(entry.distanceKm, l.lang)} ${l.lang === 'ru' ? 'км' : 'km'}` })),
-    ]).replaceAll('<', '\\u003c')}</script>
+    <script type="application/json" id="project-updates-data">${JSON.stringify(l.diary.entries.map(entry => ({
+      id: `diary:${entry.date}`,
+      kind: 'diary',
+      href: `#diary-entry-${entry.date}`,
+      date: entry.date,
+      dateLabel: entry.fullDateLabel,
+      title: entry.tabLabel.replaceAll('\n', ' '),
+    })).reverse()).replaceAll('<', '\\u003c')}</script>
 
     ${openingStage ? "" : renderManifesto(l)}
 
