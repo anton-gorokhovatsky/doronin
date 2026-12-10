@@ -34,7 +34,12 @@ async function checkRelease(browser, engine, { width, height, lang, enlarged }) 
   });
   const prefix = `${engine}-${lang}-${width}${enlarged ? "-200" : ""}`;
   const errors = [];
+  const requestedMedia = new Set();
   page.on("pageerror", error => errors.push(error.message));
+  page.on("request", request => {
+    const path = new URL(request.url()).pathname;
+    if (/\.(mp4|webm)$/iu.test(path)) requestedMedia.add(path);
+  });
   const shot = name => page.screenshot({ path: `${output}/${prefix}-${name}.png`, scale: "css" });
   async function captureAt(locator, name, inset) {
     await locator.evaluate((node, offset) => {
@@ -142,6 +147,10 @@ async function checkRelease(browser, engine, { width, height, lang, enlarged }) 
     assert(await page.locator("#about [data-return-update]").isHidden(),
       "A returning reader who has read the diary sees the project goal without a duplicate distance link");
     await shot("goal");
+    const deferredVideos = await page.locator(".lab-episode video[src], video[data-story-video] source")
+      .evaluateAll(sources => sources.map(source => new URL(source.src).pathname));
+    assert.deepEqual(deferredVideos.filter(path => requestedMedia.has(path)), [],
+      "Browsing the gallery and archive does not fetch clips before playback");
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
     assert.deepEqual(errors, []);
     console.log(`[december] ${prefix}: ${date} from the cover to the project goal`);

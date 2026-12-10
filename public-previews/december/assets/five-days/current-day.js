@@ -341,17 +341,39 @@ for (const section of document.querySelectorAll('[data-current-day]')) {
       }
     }
     const error=frame.querySelector('.lab-error');
+    const message=error.querySelector('p');
     const retry=frame.querySelector('[data-retry]');
-    const failed=()=>{error.hidden=false;error.querySelector('p').textContent=config.text.failed;retry.disabled=false;};
-    const loaded=()=>{error.hidden=true;error.querySelector('p').textContent=config.text.failed;retry.disabled=false;};
+    const failed = () => {
+      error.hidden = false;
+      message.textContent = config.text.failed;
+      retry.removeAttribute('aria-disabled');
+    };
+    const loaded = () => {
+      const restoreFocus = document.activeElement === retry && retry.matches(':focus-visible');
+      error.hidden = true;
+      message.textContent = config.text.failed;
+      retry.removeAttribute('aria-disabled');
+      if (restoreFocus && frame.dataset.current === 'true') {
+        frame.querySelector('.lab-photo,video').focus({preventScroll:true});
+      }
+    };
     media.addEventListener('error',failed);
     media.addEventListener(media.tagName==='VIDEO'?'loadeddata':'load',loaded);
     // The initial request can fail before this module and its listeners arrive.
     if(media.tagName==='IMG'&&media.complete&&media.currentSrc){if(media.naturalWidth)loaded();else failed();}
     else if(media.tagName==='VIDEO'&&media.error)failed();
     retry.addEventListener('click',()=>{
-      retry.disabled=true;error.querySelector('p').textContent=config.text.loading;
-      if(media.tagName==='VIDEO')media.load();else media.src=media.src;
+      if (retry.hasAttribute('aria-disabled')) return;
+      retry.setAttribute('aria-disabled', 'true');
+      message.textContent = config.text.loading;
+      if (media.tagName === 'VIDEO') {
+        media.load();
+        media.play().catch(playError => {
+          if (playError.name !== 'AbortError') failed();
+        });
+      } else {
+        media.src=media.src;
+      }
     });
   }
   document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseVideos();});

@@ -1781,7 +1781,7 @@ function renderStory(items, l) {
                     muted
                     loop
                     playsinline
-                    preload="metadata"
+                    preload="none"
                     poster="${l.assetBase}assets/${item.image}"
                     aria-hidden="true"
                   >

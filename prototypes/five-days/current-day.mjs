@@ -92,10 +92,10 @@ export function renderCurrentDaySection({
     const selectLabel = videoThumbnail ? `${text.selectVideo} ${index+1}: ${esc(item[lang])}` : `${text.select} ${index+1}`;
     return `<figure class="lab-frame" data-lab-index="${index}" data-ratio="${item.width/item.height}" data-kind="${item.kind}">
     ${item.kind === 'video'
-      ? `<video controls playsinline preload="metadata" poster="${mediaRoot+item.poster}" width="${item.width}" height="${item.height}" aria-label="${esc(item[lang])}"><source src="${mediaRoot+item.file}" type="video/mp4">${track}</video>`
+      ? `<video controls playsinline preload="none" src="${mediaRoot+item.file}" poster="${mediaRoot+item.poster}" width="${item.width}" height="${item.height}" aria-label="${esc(item[lang])}">${track}</video>`
       : `<a class="lab-photo" href="${mediaRoot+item.file}" aria-label="${text.open} ${index+1}: ${esc(item[lang])}"><img src="${mediaRoot+(item.preview ?? item.file)}" width="${item.width}" height="${item.height}" alt="${esc(item[lang])}" decoding="async"${loading}${priority}></a>`}
     <button class="lab-select" type="button" data-select="${index}" aria-label="${selectLabel}"><span${videoThumbnail ? ' class="lab-select__video-icon"' : ''}>${videoThumbnail || String(index+1).padStart(2,'0')}</span></button>
-    <div class="lab-error" hidden><p>${text.failed}</p><button type="button" data-retry>${text.retry}</button></div>
+    <div class="lab-error" hidden><p role="status">${text.failed}</p><button type="button" data-retry>${text.retry}</button></div>
     </figure>`;
   }).join('');
   return `<section data-current-day class="${archived ? '' : 'section section--light '}lab-episode" id="race-day-${day}" data-episode="${day}"${published ? ' data-published-stage' : ''}${photoRow ? ' data-story-layout="photo-row"' : ''} tabindex="-1" aria-labelledby="${dayTitleId}">
