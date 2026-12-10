@@ -189,6 +189,27 @@
         },
         "url": "https://www.strava.com/activities/21284073790"
       }
+    },
+    {
+      "version": 1,
+      "verified": true,
+      "updatedAt": "2026-12-10T13:36:23Z",
+      "distanceKm": 3335.95,
+      "discipline": {
+        "ru": "Велосипед",
+        "en": "Cycling"
+      },
+      "note": {
+        "ru": "Заезд 10 декабря завершён досрочно",
+        "en": "The December 10 ride ended early"
+      },
+      "source": {
+        "label": {
+          "ru": "Заезд в Strava",
+          "en": "Ride on Strava"
+        },
+        "url": "https://www.strava.com/activities/21294264581"
+      }
     }
   ]
 }

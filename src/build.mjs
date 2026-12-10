@@ -242,6 +242,7 @@ const locales = {
       stageGoalLabel: "Цель этапа",
       dailyPlanLabel: "План на день",
       stageCompleteLabel: "Этап завершён",
+      distanceRiddenLabel: "Проехал",
       stageStoryLabel: "Фото и история дня",
       datedStoryLabel: date => `Фото и история ${date}`,
       projectIdentity: (distance, days) => `Виктор Доронин · ${distance} км за ${days} день`,
@@ -679,6 +680,7 @@ const locales = {
       stageGoalLabel: "Stage goal",
       dailyPlanLabel: "Daily target",
       stageCompleteLabel: "Stage complete",
+      distanceRiddenLabel: "Distance ridden",
       stageStoryLabel: "Photos and story",
       datedStoryLabel: date => `Photos and story · ${date}`,
       projectIdentity: (distance, days) => `Victor Doronin · ${distance} km in ${days} days`,
@@ -2097,13 +2099,19 @@ function renderStageHeroContent(l, stage, dateLabel, openingDay, storyAction) {
   const days = projectPlan.segments.reduce((total, segment) => total + segment.calendarDays, 0);
   const identity = l.hero.projectIdentity(formatProjectNumber(projectPlan.targetDistanceKm, l.lang), days);
   const result = openingDay.result;
+  const endedEarly = result && openingDay.endedEarly;
   const started = !result && openingDay.startLabel;
   const status = result ? " data-stage-complete" : started ? " data-stage-started" : "";
-  const distance = formatProjectNumber(result?.distanceKm ?? stage.dailyDistanceKm ?? stage.totalDistanceKm, l.lang);
+  const plannedDistance = stage.dailyDistanceKm ?? stage.totalDistanceKm;
+  const distance = formatProjectNumber(result?.distanceKm ?? plannedDistance, l.lang);
   const goalLabel = openingDay.goalLabel?.[l.lang] ??
     (stage.kind === "base" ? l.hero.dailyPlanLabel : l.hero.stageGoalLabel);
-  const stageLabel = result ? l.hero.stageCompleteLabel : started ? started[l.lang] : goalLabel;
+  const resultLabel = endedEarly ? l.hero.distanceRiddenLabel : l.hero.stageCompleteLabel;
+  const stageLabel = result ? resultLabel : started ? started[l.lang] : goalLabel;
   const measure = started ? "" : `<span class="start-hero__measure"><span data-optical-start data-optical-ink data-optical-leading="${distance[0]}">${distance}</span><span> ${l.distance.totalUnit}</span></span>`;
+  const planNote = endedEarly ? `<span class="start-hero__target">${goalLabel} — ${formatProjectNumber(plannedDistance, l.lang)} ${l.distance.totalUnit}</span>` : "";
+  const previousTitle = endedEarly && stage.kind === "base"
+    ? `<p class="start-hero__previous-title" aria-hidden="true"><s>${l.distance.baseDayLabel}</s></p>` : "";
   const opening = openingDay.heroCopy?.[l.lang]?.opening ?? savedFirstStage[l.lang].opening.replace(
     /(<h1 id="hero-title" class="hero__title">)[\s\S]*?(<\/h1>)/u,
     (_, start, end) => start + openingDay.title[l.lang].split(" ")
@@ -2113,11 +2121,12 @@ function renderStageHeroContent(l, stage, dateLabel, openingDay, storyAction) {
     .replace('class="start-hero__layout"', 'class="hero__content start-hero__layout"')
     .replace(/(<p class="hero__kicker">[^]*?<\/p>)/u,
       `<div class="start-hero__meta">$1<p class="start-hero__identity">${identity}</p></div>`)
+    .replace('<div class="start-hero__opening">', `<div class="start-hero__opening">${previousTitle}`)
     .replace('class="start-hero__today"', `class="start-hero__today"${status}`)
     .replace(/<time datetime="[^"]+">[^<]*<\/time>/u,
       `<time datetime="${openingDay.date}">${date}</time>`)
     .replace(/<p class="start-hero__plan">[^]*?<\/p>/u,
-      `<p class="start-hero__plan"><span class="start-hero__planned">${stageLabel}</span>${measure}</p>`)
+      `<p class="start-hero__plan"><span class="start-hero__planned">${stageLabel}</span>${measure}${planNote}</p>`)
     .replace(/href="#race-day-\d{2}">[^<]+/u, `href="${storyAction.href}" data-analytics-goal="diary_explore"><span class="start-hero__cta-label">${storyAction.label}</span>`)
     .replace(/<a class="stage-link" href="#distance"\s*>/u,
       '<a class="text-link stage-link" href="#distance" data-analytics-goal="project_explore">')
@@ -2308,11 +2317,12 @@ function renderRaceDay(l, episode, archived = false) {
   const dateLabel = formatCalendarDate(date, l.lang);
   const saved = episode.heroCopy?.[l.lang];
   const written = story?.[l.lang];
+  const showStatus = episode.endedEarly || (archived && episode.stage.kind === "special");
   if (saved && (!saved.storyTitle || !saved.storyBody)) throw new Error(`Missing first-stage story for ${l.lang}.`);
 
   return renderCurrentDaySection({
     lang: l.lang, day, date, dateLabel,
-    status: archived && episode.stage.kind === "special" ? escapeAttribute(episode.title[l.lang]) : undefined,
+    status: showStatus ? escapeAttribute(episode.title[l.lang]) : undefined,
     mediaLabel: episode.mediaLabel?.[l.lang] ?? (l.lang === "ru" ? `Материалы за ${dateLabel}` : `Media for ${dateLabel}`),
     mediaRoot: `${l.assetBase}assets/${episode.heroAssets}/`, items: episode.photos,
     videoThumbnailIcon: mediaIcons.play,
