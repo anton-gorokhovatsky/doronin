@@ -47,7 +47,7 @@ export default {
         [36.1, 37.79, "где мне даже на колесе", "Even tucked in behind another rider,"],
         [37.79, 42.82, "23–24 километра в час давались слишком тяжело.", "23–24 km/h was too hard to sustain."],
         [44.1, 46.74, "И я посчитал, что это кредит у организма,", "I figured I was borrowing from my body,"],
-        [46.74, 48.08, "что я [неразборчиво].", "that I was [unclear]."],
+        [46.74, 48.08, "что я капаю.", "that I was fading."],
         [49.08, 50.8, "Но попробовать надо было.", "But I had to try."],
       ],
       [
