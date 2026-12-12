@@ -1835,7 +1835,8 @@ function renderHeroLine([value, unit]) {
   return `<span data-optical-start>${value}<wbr> ${unit}</span>`;
 }
 
-function renderHeroPeaks(plan, l, openingStage = null) {
+function renderHeroPeaks(plan, l, raceDays = []) {
+  const openingStage = raceDays.at(-1)?.stage;
   const stages = plan.segments.filter((segment) => segment.kind === "special");
   const values = stages.map((stage) => stage.totalDistanceKm);
   const minValue = Math.min(...values);
@@ -1844,6 +1845,7 @@ function renderHeroPeaks(plan, l, openingStage = null) {
   const routeFloor = 82;
   const firstX = 54;
   const lastX = 538;
+  const dayX = (day) => firstX + ((day - 1) / 28.5) * (lastX - firstX);
   const peakPoints = stages.map((stage) => {
     const startDay = Number(stage.startDate.slice(-2));
     const endDay = Number(stage.endDate.slice(-2));
@@ -1853,7 +1855,7 @@ function renderHeroPeaks(plan, l, openingStage = null) {
     return {
       date: stage.startDate,
       value: stage.totalDistanceKm,
-      x: firstX + ((calendarPoint - 1) / 28.5) * (lastX - firstX),
+      x: dayX(calendarPoint),
       y: 59 - progress * 43,
     };
   });
@@ -1904,6 +1906,50 @@ function renderHeroPeaks(plan, l, openingStage = null) {
   const confirmedX = confirmed >= plan.targetDistanceKm ? 600 : before.x + (after.x - before.x) * (confirmed - before.distance) / Math.max(1, after.distance - before.distance);
   const confirmedLabel = projectStatus.verified ? `${l.lang === 'ru' ? 'Подтверждено' : 'Confirmed'}: ${formatProjectNumber(confirmed, l.lang)} ${l.lang === 'ru' ? 'км' : 'km'}` : '';
 
+  // Use the same calendar axis for the ride intervals and the five peak labels.
+  const calendarSpan = ({ startDate, endDate }) => ({
+    start: startDate === plan.period.startDate ? 0 : dayX(Number(startDate.slice(-2)) - 0.5),
+    end: endDate === plan.period.finishDate ? 600 : dayX(Number(endDate.slice(-2)) + 0.5),
+  });
+  const riddenSpans = [];
+  const unfinishedSpans = [];
+  const progressNotes = [];
+  for (const { date, stage, result, endedEarly } of raceDays) {
+    const base = stage.kind === "base";
+    if (!result || (!base && date !== stage.endDate && !endedEarly)) continue;
+
+    const { start, end } = calendarSpan(base ? { startDate: date, endDate: date } : stage);
+    const plannedKm = base ? stage.dailyDistanceKm : stage.totalDistanceKm;
+    const share = endedEarly ? Math.min(1, result.distanceKm / plannedKm) : 1;
+    const riddenEnd = share === 1 ? end : start + (end - start) * share;
+    const previous = riddenSpans.at(-1);
+    if (previous?.end === start) previous.end = riddenEnd;
+    else riddenSpans.push({ start, end: riddenEnd });
+
+    if (share < 1) {
+      unfinishedSpans.push({ start: riddenEnd, end });
+      const ridden = formatProjectNumber(result.distanceKm, l.lang);
+      const planned = formatProjectNumber(plannedKm, l.lang);
+      const markup = `<li class="start-hero__profile-partial" style="--ridden-share:${(share * 100).toFixed(2)}%">
+        <span><time datetime="${date}">${formatCalendarDate(date, l.lang)}</time> — ${ridden} ${l.lang === "ru" ? "из" : "of"} ${planned} ${l.distance.totalUnit}</span>
+      </li>`;
+      progressNotes.push({ date, markup });
+    }
+  }
+  const missedStarts = openingStage ? missedStartPeriods : [];
+  const missedSpans = missedStarts.map(calendarSpan);
+  for (const period of missedStarts) {
+    const markup = `<li><span>${formatCalendarRange(period, l.lang)} — ${l.distance.missedStartLabel.toLocaleLowerCase(l.lang)}</span></li>`;
+    progressNotes.push({ date: period.startDate, markup });
+  }
+  const keyMarkup = progressNotes.sort((left, right) => left.date.localeCompare(right.date))
+    .map(note => note.markup).join("");
+
+  const spanLayers = [
+    ["confirmed", openingStage ? riddenSpans : (projectStatus.verified ? [{ start: 0, end: confirmedX }] : [])],
+    ["unfinished", unfinishedSpans],
+    ["missed", missedSpans],
+  ].filter(([, spans]) => spans.length);
 
   const labelMarkup = peakPoints
     .map((peak, index) => {
@@ -1923,11 +1969,11 @@ function renderHeroPeaks(plan, l, openingStage = null) {
     })
     .join("");
 
-  return `
-    <div class="hero-peaks${projectStatus.verified ? ' has-confirmed-distance' : ''}"${openingStage ? "" : ` role="img" aria-label="${escapeAttribute(l.hero.peaksLabel + (confirmedLabel ? `. ${confirmedLabel}` : ''))}"`}>
+  const peaks = `
+    <div class="hero-peaks${spanLayers.length ? ' has-confirmed-distance' : ''}"${openingStage ? "" : ` role="img" aria-label="${escapeAttribute(l.hero.peaksLabel + (confirmedLabel ? `. ${confirmedLabel}` : ''))}"`}>
       <svg viewBox="0 0 600 88" aria-hidden="true" focusable="false" preserveAspectRatio="none">
         <defs>
-          <clipPath id="hero-peaks-confirmed"><rect width="${confirmedX}" height="88"></rect></clipPath>
+          ${spanLayers.map(([name, spans]) => `<clipPath id="hero-peaks-${name}">${spans.map(({ start, end }) => `<rect x="${start}" width="${end - start}" height="${baseline}"></rect>`).join("")}</clipPath>`).join("")}
           <linearGradient id="hero-peaks-fade" x1="0" y1="0" x2="0" y2="${baseline}" gradientUnits="userSpaceOnUse">
             <stop offset="0" stop-opacity="1"></stop>
             <stop offset="1" stop-opacity="0"></stop>
@@ -1935,10 +1981,21 @@ function renderHeroPeaks(plan, l, openingStage = null) {
         </defs>
         <path class="hero-peaks__area" d="${areaPath}" fill="url(#hero-peaks-fade)"></path>
         <path class="hero-peaks__route" d="${routePath}" pathLength="1"></path>
-        ${projectStatus.verified ? `<path class="hero-peaks__confirmed" d="${routePath}" clip-path="url(#hero-peaks-confirmed)"></path>` : ''}
+        ${spanLayers.map(([name]) => `<path class="hero-peaks__progress hero-peaks__${name}" d="${routePath}" clip-path="url(#hero-peaks-${name})"></path>`).join("")}
       </svg>
       <ol class="hero-peaks__labels"${openingStage ? "" : ' aria-hidden="true"'}>${labelMarkup}</ol>
     </div>`;
+
+  return openingStage ? `<nav class="hero__foot start-hero__profile" aria-label="${l.hero.stagePeaks}">
+    <div class="start-hero__profile-caption">
+      <p>${l.hero.stagePeaks}</p>
+      ${keyMarkup ? `<ul class="start-hero__profile-key" role="list">${keyMarkup}</ul>` : ""}
+    </div>
+    ${peaks}
+  </nav>` : `<div class="hero__foot">
+    <span>${l.hero.footLabel}</span>
+    ${peaks}
+  </div>`;
 }
 
 const shortWords = {
@@ -2651,13 +2708,7 @@ function renderPage(l) {
 
       </div>
 
-      ${openingStage ? `<nav class="hero__foot start-hero__profile" aria-label="${l.hero.stagePeaks}">
-        <p>${l.hero.stagePeaks}</p>
-        ${renderHeroPeaks(projectPlan, l, openingStage)}
-      </nav>` : `<div class="hero__foot">
-        <span>${l.hero.footLabel}</span>
-        ${renderHeroPeaks(projectPlan, l)}
-      </div>`}
+      ${renderHeroPeaks(projectPlan, l, raceDays)}
     </section>
 
     ${currentRaceDay ? renderRaceDay(l, currentRaceDay) : ""}

@@ -8,9 +8,6 @@
 @media (min-width: 961px) {
   .manifesto:has(.return-update:not([hidden])) { grid-template-rows: auto 1fr; row-gap: var(--space-group); }
 }
-.hero-peaks__confirmed { fill: none; stroke: var(--acid); stroke-width: 3; vector-effect: non-scaling-stroke; }
-.hero-peaks.has-confirmed-distance .hero-peaks__route { opacity: 0.35; }
-
 /* Small editorial links use the same stationary underline as other sources. */
 .return-update__links a:focus-visible {
   text-decoration: underline;
