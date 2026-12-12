@@ -11,3 +11,7 @@ import december10 from "./2026-12-10.mjs";
 
 // Only days listed here enter the homepage and archive.
 export const publishedEditions = [december01, december02, december03, december04, december05, december06, december07, december08, december09, december10];
+
+export const missedStartPeriods = [
+  { startDate: "2026-12-11", endDate: "2026-12-12" },
+];

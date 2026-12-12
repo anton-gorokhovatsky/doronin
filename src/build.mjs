@@ -6,7 +6,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { createDiaryContent } from "./content/diary/index.mjs";
-import { publishedEditions } from "./content/december/index.mjs";
+import { missedStartPeriods, publishedEditions } from "./content/december/index.mjs";
 import { validateProjectPlan } from "./project-plan-validation.mjs";
 import { validateProjectStatus, currentProjectStatus } from "./project-status-validation.mjs";
 import { dubaiClock, lightPalette } from "./assets/dubai-light.js";
@@ -301,6 +301,7 @@ const locales = {
       archiveSpecial: "Спецэтап",
       archiveReturn: "К списку дат",
       riddenLabel: "пройдено",
+      missedStartLabel: "Не стартовал",
       todayLabel: "Сегодня",
       formulaLabel: "7336 плюс 3775 равно 11 111 километров",
       formulaBase: "7336",
@@ -737,6 +738,7 @@ const locales = {
       archiveSpecial: "Special stage",
       archiveReturn: "Back to dates",
       riddenLabel: "ridden",
+      missedStartLabel: "Did not start",
       todayLabel: "Today",
       formulaLabel: "7336 plus 3775 equals 11,111 kilometres",
       formulaBase: "7336",
@@ -1237,6 +1239,7 @@ function formatCalendarRange(segment, lang) {
 
 function renderCalendarSegments(plan, l, raceDays, firstRowShowsTotal) {
   let cumulativeDistance = 0;
+  const missedStarts = raceDays.length ? missedStartPeriods : [];
 
   return plan.segments
     .map((segment, index) => {
@@ -1251,6 +1254,10 @@ function renderCalendarSegments(plan, l, raceDays, firstRowShowsTotal) {
       const continuous = segment.kind === "special" && segment.calendarDays > 1;
       const calendarDate = formatCalendarRange(segment, l.lang);
       const endDate = formatCalendarDate(segment.endDate, l.lang);
+      const missedStartNotes = missedStarts
+        .filter(period => period.startDate >= segment.startDate && period.endDate <= segment.endDate)
+        .map(period => `<p class="calendar-program__missed-start"><s>${formatCalendarRange(period, l.lang)}</s> <span>${l.distance.missedStartLabel}</span></p>`)
+        .join("");
       const daily = base ? ` ${l.distance.dailyLabel}` : "";
       const unit = `<span class="calendar-program__unit-measure"> ${l.distance.totalUnit}</span>`;
       const completion = completed ? ` <span class="calendar-program__ridden">${l.distance.riddenLabel}</span>` : "";
@@ -1277,6 +1284,7 @@ function renderCalendarSegments(plan, l, raceDays, firstRowShowsTotal) {
             </div>
             <p class="calendar-program__name${segment.kind === "base" || continuous ? " sr-only" : ""}">${label}</p>
             ${continuous ? `<p class="calendar-program__note">${l.distance.continuousLabel}</p>` : ""}
+            ${missedStartNotes}
           </div>
           <div class="calendar-program__reading">${dailyResults}${dailyPlan}</div>
           <p class="calendar-program__cumulative" data-plan-cumulative="${cumulativeDistance}">

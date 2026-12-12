@@ -406,6 +406,26 @@
   line-height: 1.45;
 }
 
+.calendar-program__missed-start {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-pair);
+  margin: 0;
+  color: var(--text-editorial-muted);
+  font: 500 var(--type-service)/1.4 var(--body);
+}
+
+.calendar-program__missed-start > s {
+  color: var(--text-editorial);
+  text-decoration-color: var(--orange);
+  text-decoration-thickness: 0.13em;
+}
+
+:root.theme-light .calendar-program__missed-start > s {
+  text-decoration-color: color-mix(in srgb, var(--orange) 72%, var(--text-editorial));
+}
+
 .calendar-program__distance {
   display: flex;
   flex-wrap: wrap;
