@@ -74,6 +74,7 @@ async function checkRelease(browser, engine, { width, height, lang, enlarged }) 
     await page.clock.setFixedTime(new Date(`${date}T12:00:00+04:00`));
     await page.reload({ waitUntil: "domcontentloaded" });
     await page.evaluate(() => document.fonts.ready);
+    if (!phone) await checkProfileBaselines(hero);
     const still = hero.locator(".start-hero__still");
     if (await still.count()) await still.evaluate(image => image.decode());
     await shot("cover");
@@ -155,6 +156,25 @@ async function checkRelease(browser, engine, { width, height, lang, enlarged }) 
     assert.deepEqual(errors, []);
     console.log(`[december] ${prefix}: ${date} from the cover to the project goal`);
   } finally { await page.close(); }
+}
+
+async function checkProfileBaselines(hero) {
+  const lines = await hero.locator(".start-hero__profile-caption :is(p, li > span)").evaluateAll(labels => labels.map(label => {
+    const probe = document.createElement("span");
+    probe.style.cssText = "display:inline-block;width:0;height:0;vertical-align:baseline";
+    label.prepend(probe);
+    const baseline = probe.getBoundingClientRect().top;
+    probe.remove();
+    return { baseline, lineHeight: Number.parseFloat(getComputedStyle(label).lineHeight) };
+  }));
+
+  lines.sort((first, second) => first.baseline - second.baseline);
+  for (let index = 1; index < lines.length; index += 1) {
+    const { baseline, lineHeight } = lines[index];
+    const gap = baseline - lines[index - 1].baseline;
+    // Wrapped rows have at least one full line of vertical separation.
+    if (gap < lineHeight) assert(gap <= 0.5, `The profile captions on one row differ by ${gap}px at the baseline`);
+  }
 }
 
 async function checkGallery(page, episode, capture) {
